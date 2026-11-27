@@ -1,7 +1,8 @@
 using System.Diagnostics;
-using LanguageCore;
+using Vibrissa;
+using Vibrissa.Logging;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 public class Logger : ITraceLogger
 {

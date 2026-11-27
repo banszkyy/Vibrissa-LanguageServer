@@ -1,4 +1,4 @@
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class DefinitionHandler : IDefinitionHandler
 {
@@ -26,6 +26,6 @@ sealed class DefinitionHandler : IDefinitionHandler
 
     public DefinitionRegistrationOptions GetRegistrationOptions(DefinitionCapability capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
     };
 }

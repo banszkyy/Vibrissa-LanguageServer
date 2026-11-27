@@ -1,4 +1,4 @@
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class SemanticTokensHandler : SemanticTokensHandlerBase
 {
@@ -29,7 +29,7 @@ sealed class SemanticTokensHandler : SemanticTokensHandlerBase
 
     protected override SemanticTokensRegistrationOptions CreateRegistrationOptions(SemanticTokensCapability capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
         Legend = Legend,
         Full = new SemanticTokensCapabilityRequestFull()
         {

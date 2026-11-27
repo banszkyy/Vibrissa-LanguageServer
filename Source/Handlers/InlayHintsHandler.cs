@@ -1,4 +1,4 @@
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class InlayHintsHandler : IInlayHintsHandler
 {
@@ -27,6 +27,6 @@ sealed class InlayHintsHandler : IInlayHintsHandler
 
     public InlayHintRegistrationOptions GetRegistrationOptions(InlayHintClientCapabilities capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
     };
 }

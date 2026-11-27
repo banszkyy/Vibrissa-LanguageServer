@@ -1,8 +1,8 @@
 using System.IO;
-using LanguageCore;
-using LanguageCore.Workspaces;
+using Vibrissa;
+using Vibrissa.Workspaces;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 static class ConfigurationManager
 {

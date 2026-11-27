@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
@@ -86,7 +86,7 @@ sealed partial class DocumentVibrissa
             if (!v.Location.Position.Range.Contains(range.Start)) continue;
             if (v is not CompiledFunctionCall compiledFunctionCall) continue;
 
-            CompiledFunction? f = CompilerResult.Functions.FirstOrDefault(v => LanguageCore.Utils.ReferenceEquals(v.Function, compiledFunctionCall.Function.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, compiledFunctionCall.Function.TemplateArguments));
+            CompiledFunction? f = CompilerResult.Functions.FirstOrDefault(v => Vibrissa.Utils.ReferenceEquals(v.Function, compiledFunctionCall.Function.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, compiledFunctionCall.Function.TemplateArguments));
 
             if (f is null) break;
 

@@ -1,4 +1,4 @@
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class DocumentSymbolHandler : IDocumentSymbolHandler
 {
@@ -29,7 +29,7 @@ sealed class DocumentSymbolHandler : IDocumentSymbolHandler
         capability.HierarchicalDocumentSymbolSupport = true;
         return new DocumentSymbolRegistrationOptions()
         {
-            DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+            DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
         };
     }
 }

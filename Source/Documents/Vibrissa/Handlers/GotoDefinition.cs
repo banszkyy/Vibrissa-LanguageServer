@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
-using Position = LanguageCore.Position;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
+using Position = Vibrissa.Position;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
@@ -62,7 +62,7 @@ sealed partial class DocumentVibrissa
 
         SinglePosition p = e.Position.ToCool();
 
-        foreach (UsingDefinition @using in AST.Usings.IsDefault ? ImmutableArray<UsingDefinition>.Empty : AST.Usings)
+        foreach (UsingDirective @using in AST.Usings.IsDefault ? ImmutableArray<UsingDirective>.Empty : AST.Usings)
         {
             if (@using.Path.IsEmpty) continue;
             var pathPos = new Position(@using.Path);

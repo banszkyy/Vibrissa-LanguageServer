@@ -1,4 +1,4 @@
-﻿namespace LanguageServer;
+﻿namespace Vibrissa.LanguageServer;
 
 static class Program
 {

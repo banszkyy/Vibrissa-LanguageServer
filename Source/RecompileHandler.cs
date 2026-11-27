@@ -1,6 +1,6 @@
 using OmniSharp.Extensions.JsonRpc;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 public interface IRecompileHandler : IJsonRpcRequestHandler<RecompileParams, RecompileResponse>;
 

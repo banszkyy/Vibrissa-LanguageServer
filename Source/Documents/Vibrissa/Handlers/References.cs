@@ -1,9 +1,9 @@
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
 using OmniSharpLocation = OmniSharp.Extensions.LanguageServer.Protocol.Models.Location;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
@@ -18,15 +18,15 @@ sealed partial class DocumentVibrissa
         {
             switch (definition)
             {
-                case CompiledVariableDefinition v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledFunctionDefinition v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledGeneralFunctionDefinition v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledOperatorDefinition v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledAlias v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledEnum v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledEnumMember v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledField v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
-                case CompiledVariableConstant v: result.Add(new LanguageCore.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledVariableDefinition v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledFunctionDefinition v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledGeneralFunctionDefinition v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledOperatorDefinition v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledAlias v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledEnum v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledEnumMember v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledField v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
+                case CompiledVariableConstant v: result.Add(new Vibrissa.Location(v.Definition.Identifier.Position, v.Definition.File).ToOmniSharp()); break;
                 default:
                     Logger.Warn($"Reference definition not implemented: {definition.GetType().Name}");
                     break;

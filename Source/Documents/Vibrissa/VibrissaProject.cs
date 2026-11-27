@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using LanguageCore.Workspaces;
+using Vibrissa.Workspaces;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 sealed class VibrissaProject
 {

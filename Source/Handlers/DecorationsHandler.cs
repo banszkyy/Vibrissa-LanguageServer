@@ -1,6 +1,6 @@
 using OmniSharp.Extensions.JsonRpc;
 
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class DecorationsHandler : IJsonRpcRequestHandler<AllocationsParams, AllocationsResult>
 {

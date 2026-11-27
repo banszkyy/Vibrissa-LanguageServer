@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 sealed class CompilerStatusNotificationArgs
 {

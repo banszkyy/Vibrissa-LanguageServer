@@ -1,11 +1,12 @@
 using System.Collections.Immutable;
 using System.IO;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Source;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
@@ -157,15 +158,15 @@ sealed partial class DocumentVibrissa
 
             {
                 string intType = "i32";
-                if (CompilerResult.Aliases.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeUsage? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w0))
+                if (CompilerResult.Aliases.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w0))
                 {
                     intType = w0.Identifier;
                 }
-                else if (CompilerResult.Structs.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeUsage? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w1))
+                else if (CompilerResult.Structs.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w1))
                 {
                     intType = w1.Identifier;
                 }
-                else if (CompilerResult.Enums.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeUsage? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w2))
+                else if (CompilerResult.Enums.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w2))
                 {
                     intType = w2.Identifier;
                 }
@@ -230,7 +231,7 @@ sealed partial class DocumentVibrissa
 
         List<CompletionItem> result = new();
 
-        foreach (AttributeUsage? attribute in
+        foreach (AttributeDecorator? attribute in
             AST.AliasDefinitions.Cast<IHaveAttributes>()
             .Append(AST.Structs)
             .Append(AST.AllFunctions)
@@ -311,7 +312,7 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        foreach (UsingDefinition @using in AST.Usings)
+        foreach (UsingDirective @using in AST.Usings)
         {
             if (!@using.Position.Range.Contains(p)) continue;
             if (p <= @using.Keyword.Position.Range.End) continue;

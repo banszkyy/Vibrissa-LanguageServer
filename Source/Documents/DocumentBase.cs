@@ -1,4 +1,6 @@
-namespace LanguageServer;
+using OmniSharpLocation = OmniSharp.Extensions.LanguageServer.Protocol.Models.Location;
+
+namespace Vibrissa.LanguageServer;
 
 abstract class DocumentBase
 {
@@ -74,7 +76,7 @@ abstract class DocumentBase
     public virtual Task<Hover?> Hover(HoverParams request, CancellationToken cancellationToken) => Task.FromResult<Hover?>(null);
     public virtual Task<IEnumerable<DocumentHighlight>?> DocumentHighlight(DocumentHighlightParams request, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<DocumentHighlight>?>(null);
     public virtual Task<IEnumerable<CodeLens>?> CodeLens(CodeLensParams request, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<CodeLens>?>(null);
-    public virtual Task<IEnumerable<Location>?> References(ReferenceParams request, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<Location>?>(null);
+    public virtual Task<IEnumerable<OmniSharpLocation>?> References(ReferenceParams request, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<OmniSharpLocation>?>(null);
     public virtual Task<SignatureHelp?> SignatureHelp(SignatureHelpParams request, CancellationToken cancellationToken) => Task.FromResult<SignatureHelp?>(null);
     public virtual Task GetSemanticTokens(SemanticTokensBuilder builder, ITextDocumentIdentifierParams request, CancellationToken cancellationToken) => Task.CompletedTask;
     public virtual Task<IEnumerable<CompletionItem>?> Completion(CompletionParams request, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<CompletionItem>?>(null);

@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
-using Position = LanguageCore.Position;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
+using Position = Vibrissa.Position;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 static class Utils
 {

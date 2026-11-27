@@ -1,12 +1,12 @@
 using System.IO;
-using LanguageCore;
+using Vibrissa;
 using OmniSharpPosition = OmniSharp.Extensions.LanguageServer.Protocol.Models.Position;
 using OmniSharpRange = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 using OmniSharpLocation = OmniSharp.Extensions.LanguageServer.Protocol.Models.Location;
-using Position = LanguageCore.Position;
+using Position = Vibrissa.Position;
 using System.Diagnostics;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 static class Extensions
 {
@@ -54,7 +54,7 @@ static class Extensions
         Character = self.Character,
     };
 
-    public static OmniSharpLocation ToOmniSharp(this LanguageCore.Location self) => new()
+    public static OmniSharpLocation ToOmniSharp(this Vibrissa.Location self) => new()
     {
         Uri = self.File,
         Range = self.Position.ToOmniSharp(),

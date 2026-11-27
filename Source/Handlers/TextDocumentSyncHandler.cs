@@ -1,10 +1,10 @@
 using MediatR;
 
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class TextDocumentSyncHandler : TextDocumentSyncHandlerBase
 {
-    static readonly TextDocumentSelector DocumentSelector = new(new TextDocumentFilter() { Pattern = $"**/*{LanguageCore.LanguageConstants.LanguageExtension}" });
+    static readonly TextDocumentSelector DocumentSelector = new(new TextDocumentFilter() { Pattern = $"**/*{Vibrissa.LanguageConstants.LanguageExtension}" });
 
     public static TextDocumentChangeRegistrationOptions GetRegistrationOptions() => new()
     {

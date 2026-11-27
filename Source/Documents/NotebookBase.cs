@@ -1,4 +1,6 @@
-namespace LanguageServer;
+using Vibrissa.Parsing.AST;
+
+namespace Vibrissa.LanguageServer;
 
 abstract class NotebookBase
 {
@@ -49,7 +51,7 @@ abstract class NotebookBase
 
         NotebookType = e.NotebookDocument.NotebookType;
         DocumentUri = e.NotebookDocument.Uri;
-        LanguageId = LanguageCore.LanguageConstants.LanguageId;
+        LanguageId = LanguageConstants.LanguageId;
         Version = e.NotebookDocument.Version;
     }
 

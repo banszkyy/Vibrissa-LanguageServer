@@ -1,4 +1,4 @@
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class SignatureHelpHandler : ISignatureHelpHandler
 {
@@ -26,7 +26,7 @@ sealed class SignatureHelpHandler : ISignatureHelpHandler
 
     public SignatureHelpRegistrationOptions GetRegistrationOptions(SignatureHelpCapability capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
         TriggerCharacters = new Container<string>("(", ","),
     };
 }

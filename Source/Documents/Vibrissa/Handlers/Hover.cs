@@ -1,18 +1,19 @@
 using System.Collections.Immutable;
 using System.Text;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
-using Position = LanguageCore.Position;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
+using Position = Vibrissa.Position;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
     static string? GetTypeHover(GeneralType type) => type switch
     {
+        UnknownType v => null,
         AliasType v => GetAliasHover(v.Definition),
         EnumType v => GetEnumHover(v.Definition),
         BuiltinType v => $"{v}",
@@ -22,6 +23,7 @@ sealed partial class DocumentVibrissa
     };
     static string? GetTypeHover(CompiledTypeExpression type) => type switch
     {
+        CompiledUnknownTypeExpression v => null,
         CompiledAliasTypeExpression v => GetAliasHover(v.Definition),
         CompiledEnumTypeExpression v => GetEnumHover(v.Definition),
         CompiledBuiltinTypeExpression v => $"{v}",
@@ -130,7 +132,7 @@ sealed partial class DocumentVibrissa
                 .Append(AST.AliasDefinitions)
                 .Append(AST.EnumDefinitions))
             {
-                foreach (AttributeUsage attribute in function1.Attributes)
+                foreach (AttributeDecorator attribute in function1.Attributes)
                 {
                     if (attribute.Identifier.Position.Range.Contains(position))
                     {
@@ -357,7 +359,7 @@ sealed partial class DocumentVibrissa
         }
         else
         {
-            foreach (UsingDefinition @using in AST.Usings)
+            foreach (UsingDirective @using in AST.Usings)
             {
                 if (new Position(@using.Path.DefaultIfEmpty(@using.Keyword)).Range.Contains(position))
                 {

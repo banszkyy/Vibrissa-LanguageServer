@@ -1,4 +1,4 @@
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 public readonly struct DocumentVersion : IEquatable<DocumentVersion>
 {

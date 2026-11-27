@@ -1,4 +1,4 @@
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class InlineValuesHandler : IInlineValuesHandler
 {
@@ -27,6 +27,6 @@ sealed class InlineValuesHandler : IInlineValuesHandler
 
     public InlineValueRegistrationOptions GetRegistrationOptions(InlineValueClientCapabilities capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
     };
 }

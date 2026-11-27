@@ -1,4 +1,4 @@
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class NotebookVibrissa : NotebookBase
 {

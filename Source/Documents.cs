@@ -1,7 +1,9 @@
-﻿using LanguageCore;
-using LanguageServer.DocumentManagers;
+﻿using Vibrissa;
+using Vibrissa.LanguageServer.DocumentManagers;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Source;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 sealed class Documents : ISourceProviderSync, ISourceQueryProvider, IVersionProvider
 {

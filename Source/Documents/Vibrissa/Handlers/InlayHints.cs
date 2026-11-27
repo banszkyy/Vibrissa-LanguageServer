@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using System.Text;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
@@ -129,7 +129,7 @@ sealed partial class DocumentVibrissa
                                 result.Add(new()
                                 {
                                     Kind = InlayHintKind.Parameter,
-                                    Label = new StringOrInlayHintLabelParts([new() { Value = b.Identifier.Content, Location = new LanguageCore.Location(b.Identifier.Position, b.File).ToOmniSharp() },
+                                    Label = new StringOrInlayHintLabelParts([new() { Value = b.Identifier.Content, Location = new Vibrissa.Location(b.Identifier.Position, b.File).ToOmniSharp() },
                                     new() { Value = ":" },
                                 ]),
                                     Position = a.Position.Range.Start.ToOmniSharp(),
@@ -151,7 +151,7 @@ sealed partial class DocumentVibrissa
                             {
                                 Kind = InlayHintKind.Parameter,
                                 Label = new StringOrInlayHintLabelParts([
-                                    new() { Value = b.Identifier.Content, Location = new LanguageCore.Location(b.Identifier.Position, b.File).ToOmniSharp() },
+                                    new() { Value = b.Identifier.Content, Location = new Vibrissa.Location(b.Identifier.Position, b.File).ToOmniSharp() },
                                 new() { Value = ":" },
                             ]),
                                 Position = a.Position.Range.Start.ToOmniSharp(),
@@ -174,7 +174,7 @@ sealed partial class DocumentVibrissa
                                 {
                                     Kind = InlayHintKind.Parameter,
                                     Label = new StringOrInlayHintLabelParts([
-                                        new() { Value = b.Identifier.Content, Location = new LanguageCore.Location(b.Identifier.Position, b.File).ToOmniSharp() },
+                                        new() { Value = b.Identifier.Content, Location = new Vibrissa.Location(b.Identifier.Position, b.File).ToOmniSharp() },
                                     new() { Value = ":" },
                                 ]),
                                     Position = a.Position.Range.Start.ToOmniSharp(),

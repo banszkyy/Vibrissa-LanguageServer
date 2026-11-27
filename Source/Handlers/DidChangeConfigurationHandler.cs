@@ -1,7 +1,7 @@
 using MediatR;
 using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
 
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class DidChangeConfigurationHandler : IDidChangeConfigurationHandler
 {

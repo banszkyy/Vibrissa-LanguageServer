@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Runtime.Serialization;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
-using Position = LanguageCore.Position;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
+using Position = Vibrissa.Position;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
@@ -68,7 +68,7 @@ sealed partial class DocumentVibrissa
         public override string ToString() => $"INDENT+{Size}";
     }
 
-    static void BuildFormatIR(AttributeUsage attributeUsage, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(AttributeDecorator attributeUsage, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
         ir.Add(attributeUsage.Brackets.Start);
         ir.Add(attributeUsage.Identifier);
@@ -474,7 +474,7 @@ sealed partial class DocumentVibrissa
                 }
             case VariableDefinition v:
                 {
-                    foreach (AttributeUsage a in v.Attributes)
+                    foreach (AttributeDecorator a in v.Attributes)
                     {
                         BuildFormatIR(a, ir, indent, options);
                         ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
@@ -532,7 +532,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(TemplateInfo templateInfo, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(TemplateDecorator templateInfo, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
         ir.Add(templateInfo.Brackets.Start);
         for (int i = 0; i < templateInfo.Parameters.Length; i++)
@@ -590,7 +590,7 @@ sealed partial class DocumentVibrissa
 
     static void BuildFormatIR(FunctionDefinition functionDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
-        foreach (AttributeUsage a in functionDefinition.Attributes)
+        foreach (AttributeDecorator a in functionDefinition.Attributes)
         {
             BuildFormatIR(a, ir, indent, options);
             ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
@@ -626,7 +626,7 @@ sealed partial class DocumentVibrissa
 
     static void BuildFormatIR(GeneralFunctionDefinition functionDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
-        foreach (AttributeUsage a in functionDefinition.Attributes)
+        foreach (AttributeDecorator a in functionDefinition.Attributes)
         {
             BuildFormatIR(a, ir, indent, options);
             ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
@@ -660,7 +660,7 @@ sealed partial class DocumentVibrissa
 
     static void BuildFormatIR(FieldDefinition fieldDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
-        foreach (AttributeUsage a in fieldDefinition.Attributes)
+        foreach (AttributeDecorator a in fieldDefinition.Attributes)
         {
             BuildFormatIR(a, ir, indent, options);
             ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
@@ -691,7 +691,7 @@ sealed partial class DocumentVibrissa
 
     static void BuildFormatIR(EnumDefinition enumDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
-        foreach (AttributeUsage a in enumDefinition.Attributes)
+        foreach (AttributeDecorator a in enumDefinition.Attributes)
         {
             BuildFormatIR(a, ir, indent, options);
             ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
@@ -736,7 +736,7 @@ sealed partial class DocumentVibrissa
 
     static void BuildFormatIR(AliasDefinition aliasDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
-        foreach (AttributeUsage a in aliasDefinition.Attributes)
+        foreach (AttributeDecorator a in aliasDefinition.Attributes)
         {
             BuildFormatIR(a, ir, indent, options);
             ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
@@ -757,7 +757,7 @@ sealed partial class DocumentVibrissa
 
     static void BuildFormatIR(StructDefinition structDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
     {
-        foreach (AttributeUsage a in structDefinition.Attributes)
+        foreach (AttributeDecorator a in structDefinition.Attributes)
         {
             BuildFormatIR(a, ir, indent, options);
             ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
@@ -951,7 +951,7 @@ sealed partial class DocumentVibrissa
         {
             switch (item)
             {
-                case UsingDefinition v:
+                case UsingDirective v:
                     ir.Add(v.Keyword);
                     ir.Add(FormatIRSpace.Instance);
                     for (int i = 0; i < v.Path.Length; i++)

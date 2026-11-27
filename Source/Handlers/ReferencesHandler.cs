@@ -1,4 +1,6 @@
-namespace LanguageServer.Handlers;
+using OmniSharpLocation = OmniSharp.Extensions.LanguageServer.Protocol.Models.Location;
+
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class ReferencesHandler : IReferencesHandler
 {
@@ -15,7 +17,7 @@ sealed class ReferencesHandler : IReferencesHandler
 
         try
         {
-            IEnumerable<Location>? result = await document.References(request, cancellationToken).ConfigureAwait(false);
+            IEnumerable<OmniSharpLocation>? result = await document.References(request, cancellationToken).ConfigureAwait(false);
             return result is null ? null : new LocationContainer(result);
         }
         catch (ServiceException error)
@@ -27,6 +29,6 @@ sealed class ReferencesHandler : IReferencesHandler
 
     public ReferenceRegistrationOptions GetRegistrationOptions(ReferenceCapability capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
     };
 }

@@ -1,8 +1,9 @@
-using LanguageCore;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {

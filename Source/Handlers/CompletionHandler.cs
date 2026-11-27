@@ -1,4 +1,4 @@
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class CompletionHandler : ICompletionHandler
 {
@@ -28,7 +28,7 @@ sealed class CompletionHandler : ICompletionHandler
     {
         return new CompletionRegistrationOptions()
         {
-            DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+            DocumentSelector = TextDocumentSelector.ForLanguage(Vibrissa.LanguageConstants.LanguageId),
             ResolveProvider = false,
             TriggerCharacters = new string[] { ".", "(", ",", "{" },
             AllCommitCharacters = new string[] { ".", "(", ",", "{" },

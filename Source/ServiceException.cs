@@ -1,4 +1,4 @@
-﻿namespace LanguageServer;
+﻿namespace Vibrissa.LanguageServer;
 
 sealed class ServiceException : Exception
 {

@@ -5,7 +5,7 @@ using Newtonsoft.Json.Serialization;
 using OmniSharp.Extensions.JsonRpc;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 [Parallel, Method("meow/decorations", Direction.ClientToServer)]
 public sealed record AllocationsParams : IRequest<AllocationsResult>

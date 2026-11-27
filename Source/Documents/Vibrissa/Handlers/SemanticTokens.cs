@@ -1,7 +1,7 @@
-using LanguageCore;
-using LanguageCore.Tokenizing;
+using Vibrissa;
+using Vibrissa.Tokens;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {

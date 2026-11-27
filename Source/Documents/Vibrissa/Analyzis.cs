@@ -1,16 +1,19 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using LanguageCore;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Runtime;
-using LanguageCore.Tokenizing;
-using LanguageCore.Workspaces;
-using Diagnostic = LanguageCore.Diagnostic;
+using Vibrissa;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Source;
+using Vibrissa.Tokens;
+using Vibrissa.Workspaces;
+using Diagnostic = Vibrissa.Diagnostic;
+using Vibrissa.Parsing.AST;
 
-namespace LanguageServer.DocumentManagers;
+namespace Vibrissa.LanguageServer.DocumentManagers;
 
 enum RecompileLevel
 {
@@ -140,7 +143,7 @@ partial class DocumentVibrissa
                     {
                         if (configurationPath.IsFile)
                         {
-                            foreach (string item in System.IO.Directory.EnumerateFiles(projectRoot.LocalPath, $"*{LanguageCore.LanguageConstants.LanguageExtension}", System.IO.SearchOption.AllDirectories))
+                            foreach (string item in System.IO.Directory.EnumerateFiles(projectRoot.LocalPath, $"*{LanguageConstants.LanguageExtension}", System.IO.SearchOption.AllDirectories))
                             {
                                 project.Files.Add(new Uri(item, UriKind.Absolute));
                             }
@@ -338,8 +341,8 @@ partial class DocumentVibrissa
                             .ToArray(),
                         Tags = diagnosticWithPosition.Tag switch
                         {
-                            LanguageCore.DiagnosticTag.None => null,
-                            LanguageCore.DiagnosticTag.Unnecessary => new(OmniSharp.Extensions.LanguageServer.Protocol.Models.DiagnosticTag.Unnecessary),
+                            Vibrissa.DiagnosticTag.None => null,
+                            Vibrissa.DiagnosticTag.Unnecessary => new(OmniSharp.Extensions.LanguageServer.Protocol.Models.DiagnosticTag.Unnecessary),
                             _ => null,
                         },
                     });

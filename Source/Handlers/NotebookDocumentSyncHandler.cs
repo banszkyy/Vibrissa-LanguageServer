@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace LanguageServer.Handlers;
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class NotebookDocumentSyncHandler : NotebookDocumentSyncHandlerBase
 {
@@ -48,7 +48,7 @@ sealed class NotebookDocumentSyncHandler : NotebookDocumentSyncHandlerBase
         {
             Notebook = new NotebookDocumentFilter()
             {
-                NotebookType = $"{LanguageCore.LanguageConstants.LanguageId}-notebook"
+                NotebookType = $"{Vibrissa.LanguageConstants.LanguageId}-notebook"
             },
         },
     };

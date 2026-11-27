@@ -1,4 +1,6 @@
-namespace LanguageServer.Handlers;
+using Vibrissa.Parsing.AST;
+
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class CodeActionHandler : ICodeActionHandler
 {
@@ -26,7 +28,7 @@ sealed class CodeActionHandler : ICodeActionHandler
 
     public CodeActionRegistrationOptions GetRegistrationOptions(CodeActionCapability capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageConstants.LanguageId),
         ResolveProvider = false,
         CodeActionKinds = new Container<CodeActionKind>(CodeActionKind.Defaults),
     };

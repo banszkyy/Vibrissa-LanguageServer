@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
-using LanguageServer.Handlers;
+using Vibrissa.LanguageServer.Handlers;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 sealed class OmniSharpService
 {
@@ -66,7 +66,7 @@ sealed class OmniSharpService
            .WithHandler<TextDocumentSyncHandler>()
            .WithHandler<DocumentOnTypeFormattingHandler>()
            .WithHandler<FoldingRangeHandler>()
-            //.WithHandler<NotebookDocumentSyncHandler>()
+        //.WithHandler<NotebookDocumentSyncHandler>()
         ;
 
         options.AddHandler<RecompileHandler>("meow/compiler/recompile");

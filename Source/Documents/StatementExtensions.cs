@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Tokenizing;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
-namespace LanguageServer;
+namespace Vibrissa.LanguageServer;
 
 static class StatementExtensions
 {
@@ -104,7 +104,7 @@ static class StatementExtensions
         return modifiers.Where(v => v.Content != "export");
     }
 
-    public static LanguageCore.Position GetInteractivePosition(ISmallNode statement) => statement switch
+    public static Vibrissa.Position GetInteractivePosition(ISmallNode statement) => statement switch
     {
         AnyCallExpression v => v.Expression switch
         {

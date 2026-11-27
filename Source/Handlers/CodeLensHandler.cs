@@ -1,4 +1,6 @@
-namespace LanguageServer.Handlers;
+using Vibrissa.Parsing.AST;
+
+namespace Vibrissa.LanguageServer.Handlers;
 
 sealed class CodeLensHandler : ICodeLensHandler
 {
@@ -26,7 +28,7 @@ sealed class CodeLensHandler : ICodeLensHandler
 
     public CodeLensRegistrationOptions GetRegistrationOptions(CodeLensCapability capability, ClientCapabilities clientCapabilities) => new()
     {
-        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageCore.LanguageConstants.LanguageId),
+        DocumentSelector = TextDocumentSelector.ForLanguage(LanguageConstants.LanguageId),
         ResolveProvider = false,
     };
 }
