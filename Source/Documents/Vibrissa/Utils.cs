@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Text;
 using Vibrissa;
 using Vibrissa.Compiler;
-using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
 using Vibrissa.Source;
 using Vibrissa.Tokens;
@@ -32,7 +31,7 @@ sealed partial class DocumentVibrissa
         }
         else
         {
-            ParsedFile f = CompilerResult.RawTokens.FirstOrDefault(v => v.File == file);
+            ParsedFile f = LastCompilerResult.RawTokens.FirstOrDefault(v => v.File == file);
             if (f.File is null)
             {
                 Logger.Warn($"Couldn't get comment documentation for {file}:{position.ToReadable()} (file not found)");
@@ -87,14 +86,14 @@ sealed partial class DocumentVibrissa
         {
             case TypeInstanceSimple simpleType:
                 {
-                    if (simpleType.TemplateArguments.HasValue)
+                    if (simpleType.TemplateArguments is not null)
                     {
                         if (type2.Is(out StructType? structType) &&
                             structType.Struct.Definition.Template is not null)
                         {
-                            for (int i = 0; i < simpleType.TemplateArguments.Value.Length; i++)
+                            for (int i = 0; i < simpleType.TemplateArguments.Arguments.Length; i++)
                             {
-                                TemplateArgumentExpression item = simpleType.TemplateArguments.Value[i];
+                                TemplateArgumentExpression item = simpleType.TemplateArguments.Arguments[i];
                                 CompiledTemplateArgument item2 = structType.TemplateArguments[structType.Struct.Definition.Template.Parameters[i].Content];
                                 if (item is not TemplateArgumentExpressionType item0) return;
                                 if (item2 is not CompiledTemplateArgumentType item20) return;
@@ -190,11 +189,11 @@ sealed partial class DocumentVibrissa
         {
             case TypeInstanceSimple simpleType:
                 {
-                    if (simpleType.TemplateArguments.HasValue)
+                    if (simpleType.TemplateArguments is not null)
                     {
-                        for (int i = 0; i < simpleType.TemplateArguments.Value.Length; i++)
+                        for (int i = 0; i < simpleType.TemplateArguments.Arguments.Length; i++)
                         {
-                            TemplateArgumentExpression item = simpleType.TemplateArguments.Value[i];
+                            TemplateArgumentExpression item = simpleType.TemplateArguments.Arguments[i];
                             if (item is not TemplateArgumentExpressionType w) break;
                             if (item.Position.Range.Contains(position))
                             {
@@ -262,37 +261,37 @@ sealed partial class DocumentVibrissa
 
         foreach (TypeInstance type in
             // Functions
-            AST.Functions
+            LastAST.Functions
                 .SelectMany(v => v.Parameters.Parameters.Select(v => v.Type).Append(v.Type))
 
             // Operators
             .Append(
-                AST.Operators
+                LastAST.Operators
                 .SelectMany(v => v.Parameters.Parameters.Select(v => v.Type).Append(v.Type))
             )
 
             // Fields
             .Append(
-                AST.Structs.SelectMany(v => v.Fields).Select(v => v.Type)
+                LastAST.Structs.SelectMany(v => v.Fields).Select(v => v.Type)
             )
 
             // Methods
             .Append(
-                AST.Structs.SelectMany(v => v.Functions.Append(v.Operators))
+                LastAST.Structs.SelectMany(v => v.Functions.Append(v.Operators))
                 .SelectMany(v => v.Parameters.Parameters.Select(v => v.Type).Append(v.Type))
             )
 
             // General functions
             .Append(
-                AST.Structs.SelectMany(v => v.GeneralFunctions)
+                LastAST.Structs.SelectMany(v => v.GeneralFunctions)
                 .SelectMany(v => v.Parameters.Parameters.Select(v => v.Type))
             )
 
             // Aliases
-            .Append(AST.AliasDefinitions.Select(v => v.Value))
+            .Append(LastAST.AliasDefinitions.Select(v => v.Value))
 
             // Enums
-            .Append(AST.EnumDefinitions.Where(v => v.Type is not null).Select(v => v.Type!)))
+            .Append(LastAST.EnumDefinitions.Where(v => v.Type is not null).Select(v => v.Type!)))
         {
             if (!type.Position.Range.Contains(position)) continue;
             result = GetDeepestTypeInstance(type, position);
@@ -301,7 +300,7 @@ sealed partial class DocumentVibrissa
 
         if (includeStatements)
         {
-            if (AST.GetStatementAt(position, out Statement? statement))
+            if (LastAST.GetStatementAt(position, out Statement? statement))
             {
                 foreach (ISmallNode item in StatementWalker.EnumerateNodes(statement, StatementWalkerFilter.At(position)))
                 {

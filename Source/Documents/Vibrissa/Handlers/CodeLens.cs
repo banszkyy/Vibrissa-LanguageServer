@@ -10,7 +10,7 @@ sealed partial class DocumentVibrissa
 
         List<CodeLens> result = new();
 
-        foreach (CompiledFunctionDefinition function in CompilerResult.FunctionDefinitions)
+        foreach (CompiledFunctionDefinition function in LastSuccessfulCompilerResult.FunctionDefinitions)
         {
             if (function.File != Uri) continue;
 
@@ -24,7 +24,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (CompiledGeneralFunctionDefinition function in CompilerResult.GeneralFunctionDefinitions)
+        foreach (CompiledGeneralFunctionDefinition function in LastSuccessfulCompilerResult.GeneralFunctionDefinitions)
         {
             if (function.File != Uri) continue;
 
@@ -38,7 +38,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (CompiledOperatorDefinition function in CompilerResult.OperatorDefinitions)
+        foreach (CompiledOperatorDefinition function in LastSuccessfulCompilerResult.OperatorDefinitions)
         {
             if (function.File != Uri) continue;
 
@@ -52,7 +52,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (CompiledStruct definition in CompilerResult.Structs)
+        foreach (CompiledStruct definition in LastSuccessfulCompilerResult.Structs)
         {
             if (definition.Definition.File != Uri) continue;
 
@@ -78,7 +78,7 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        foreach (CompiledAlias definition in CompilerResult.Aliases)
+        foreach (CompiledAlias definition in LastSuccessfulCompilerResult.Aliases)
         {
             if (definition.Definition.File != Uri) continue;
 
@@ -92,7 +92,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (CompiledEnum definition in CompilerResult.Enums)
+        foreach (CompiledEnum definition in LastSuccessfulCompilerResult.Enums)
         {
             if (definition.Definition.File != Uri) continue;
 

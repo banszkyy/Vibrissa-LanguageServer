@@ -49,13 +49,13 @@ sealed class OmniSharpService
 
         options
            .WithHandler<CodeActionHandler>()
-           .WithHandler<CodeLensHandler>()
+           //.WithHandler<CodeLensHandler>()
            .WithHandler<CompletionHandler>()
            .WithHandler<DefinitionHandler>()
            .WithHandler<DidChangeConfigurationHandler>()
            .WithHandler<DocumentHighlightHandler>()
            .WithHandler<DocumentSymbolHandler>()
-           .WithHandler<DocumentFormattingHandler>()
+           //.WithHandler<DocumentFormattingHandler>()
            .WithHandler<HoverHandler>()
            .WithHandler<ImplementationHandler>()
            .WithHandler<InlayHintsHandler>()
@@ -64,7 +64,7 @@ sealed class OmniSharpService
            .WithHandler<SemanticTokensHandler>()
            .WithHandler<SignatureHelpHandler>()
            .WithHandler<TextDocumentSyncHandler>()
-           .WithHandler<DocumentOnTypeFormattingHandler>()
+           //.WithHandler<DocumentOnTypeFormattingHandler>()
            .WithHandler<FoldingRangeHandler>()
         //.WithHandler<NotebookDocumentSyncHandler>()
         ;

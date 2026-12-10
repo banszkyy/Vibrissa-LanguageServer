@@ -5,6 +5,7 @@ using Vibrissa.Compiler;
 using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
 using Vibrissa.Source;
+using Vibrissa.Tokens;
 
 namespace Vibrissa.LanguageServer.DocumentManagers;
 
@@ -16,7 +17,7 @@ sealed partial class DocumentVibrissa
 
         void AddTypeItems(List<CompletionItem> result)
         {
-            foreach (CompiledStruct @struct in CompilerResult.Structs)
+            foreach (CompiledStruct @struct in LastSuccessfulCompilerResult.Structs)
             {
                 if (!@struct.Definition.CanUse(Uri))
                 { continue; }
@@ -28,7 +29,7 @@ sealed partial class DocumentVibrissa
                 });
             }
 
-            foreach (CompiledAlias alias in CompilerResult.Aliases)
+            foreach (CompiledAlias alias in LastSuccessfulCompilerResult.Aliases)
             {
                 if (!alias.Definition.CanUse(Uri)) continue;
 
@@ -43,7 +44,7 @@ sealed partial class DocumentVibrissa
                 });
             }
 
-            foreach (CompiledEnum @enum in CompilerResult.Enums)
+            foreach (CompiledEnum @enum in LastSuccessfulCompilerResult.Enums)
             {
                 if (!@enum.Definition.CanUse(Uri)) continue;
 
@@ -62,7 +63,7 @@ sealed partial class DocumentVibrissa
             {
                 Dictionary<string, List<CompiledFunctionDefinition>> functionOverloads = new();
 
-                foreach (CompiledFunctionDefinition function in CompilerResult.FunctionDefinitions)
+                foreach (CompiledFunctionDefinition function in LastSuccessfulCompilerResult.FunctionDefinitions)
                 {
                     if (!function.Definition.CanUse(Uri)) continue;
 
@@ -91,7 +92,7 @@ sealed partial class DocumentVibrissa
                 }
             }
 
-            foreach ((ImmutableArray<Statement> statements, _) in CompilerResult.RawStatements)
+            foreach ((ImmutableArray<Statement> statements, _) in LastSuccessfulCompilerResult.RawStatements)
             {
                 foreach (VariableDefinition statement in statements.OfType<VariableDefinition>())
                 {
@@ -126,7 +127,7 @@ sealed partial class DocumentVibrissa
             }
 
             SinglePosition position = e.Position.ToCool();
-            foreach (CompiledFunctionDefinition function in CompilerResult.FunctionDefinitions)
+            foreach (CompiledFunctionDefinition function in LastSuccessfulCompilerResult.FunctionDefinitions)
             {
                 if (function.File != e.TextDocument.Uri.ToUri())
                 { continue; }
@@ -158,15 +159,15 @@ sealed partial class DocumentVibrissa
 
             {
                 string intType = "i32";
-                if (CompilerResult.Aliases.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w0))
+                if (LastSuccessfulCompilerResult.Aliases.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w0))
                 {
                     intType = w0.Identifier;
                 }
-                else if (CompilerResult.Structs.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w1))
+                else if (LastSuccessfulCompilerResult.Structs.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w1))
                 {
                     intType = w1.Identifier;
                 }
-                else if (CompilerResult.Enums.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w2))
+                else if (LastSuccessfulCompilerResult.Enums.TryGetValue(v => v.Definition.Attributes.TryGetAttribute(AttributeConstants.InternalType, out AttributeDecorator? w0) && w0.TryGetValue(out string? w1) && w1 == InternalTypes.Integer, out var w2))
                 {
                     intType = w2.Identifier;
                 }
@@ -228,15 +229,34 @@ sealed partial class DocumentVibrissa
         }
 
         SinglePosition p = e.Position.ToCool();
+        SinglePosition p2 = p;
+        {
+            int j = -1;
+            for (int i = 0; i < Tokens.Length; i++)
+            {
+                if (!Tokens[i].Position.Range.Contains(p2)) continue;
+                j = i;
+                break;
+            }
+
+            if (j != -1)
+            {
+                while (j >= 0 && Tokens[j].TokenType is TokenType.Whitespace or TokenType.Comment or TokenType.CommentMultiline or TokenType.LineBreak or TokenType.PreprocessSkipped)
+                {
+                    p2 = Tokens[j].Position.Range.Start;
+                    j--;
+                }
+            }
+        }
 
         List<CompletionItem> result = new();
 
         foreach (AttributeDecorator? attribute in
-            AST.AliasDefinitions.Cast<IHaveAttributes>()
-            .Append(AST.Structs)
-            .Append(AST.AllFunctions)
-            .Append(AST.EnumDefinitions)
-            .Append(StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.All).OfType<IHaveAttributes>())
+            LastSuccessfulAST.AliasDefinitions.Cast<IHaveAttributes>()
+            .Append(LastSuccessfulAST.Structs)
+            .Append(LastSuccessfulAST.AllFunctions)
+            .Append(LastSuccessfulAST.EnumDefinitions)
+            .Append(StatementWalker.EnumerateNodes(LastSuccessfulAST, StatementWalkerFilter.All).OfType<IHaveAttributes>())
             .SelectMany(v => v.Attributes)
         )
         {
@@ -312,9 +332,9 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        foreach (UsingDirective @using in AST.Usings)
+        foreach (UsingDirective @using in LastSuccessfulAST.Usings)
         {
-            if (!@using.Position.Range.Contains(p)) continue;
+            if (@using.Position.Range.End < p2) continue;
             if (p <= @using.Keyword.Position.Range.End) continue;
 
             HashSet<Uri> uris = new();
@@ -360,7 +380,7 @@ sealed partial class DocumentVibrissa
             return result;
         }
 
-        foreach (INode statement in StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.Before(p)))
+        foreach (INode statement in StatementWalker.EnumerateNodes(LastSuccessfulAST, StatementWalkerFilter.Before(p)))
         {
             GeneralType? objectType = null;
             Expression? objectExpression = null;
@@ -391,7 +411,7 @@ sealed partial class DocumentVibrissa
             {
                 if (objectExpression is IdentifierExpression objectIdentifierExpression)
                 {
-                    foreach (CompiledEnum enumDefinition in CompilerResult.Enums)
+                    foreach (CompiledEnum enumDefinition in LastSuccessfulCompilerResult.Enums)
                     {
                         if (enumDefinition.Identifier != objectIdentifierExpression.Content) continue;
                         if (!enumDefinition.Definition.CanUse(Uri)) continue;
@@ -413,7 +433,7 @@ sealed partial class DocumentVibrissa
                         return result;
                     }
 
-                    foreach (EnumDefinition enumDefinition in AST.EnumDefinitions)
+                    foreach (EnumDefinition enumDefinition in LastSuccessfulAST.EnumDefinitions)
                     {
                         if (enumDefinition.Identifier.Content != objectIdentifierExpression.Content) continue;
                         if (!enumDefinition.CanUse(Uri)) continue;
@@ -491,7 +511,7 @@ sealed partial class DocumentVibrissa
                         }
                     }
 
-                    foreach (CompiledFunctionDefinition function in CompilerResult.FunctionDefinitions)
+                    foreach (CompiledFunctionDefinition function in LastSuccessfulCompilerResult.FunctionDefinitions)
                     {
                         if (!function.Definition.CanUse(Uri)) continue;
                         if (function.Parameters.Length <= 0) continue;
@@ -573,7 +593,7 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        foreach (var s in AST.Structs)
+        foreach (var s in LastSuccessfulAST.Structs)
         {
             if (s.File != Uri) continue;
             if (!s.Position.Range.Contains(p)) continue;
@@ -607,7 +627,7 @@ sealed partial class DocumentVibrissa
         _:;
         }
 
-        if (AST.GetStatementAt(p, out var atP) && atP is not Block)
+        if (LastSuccessfulAST.GetStatementAt(p, out var atP) && atP is not Block)
         {
             Logger.Trace($"Inside statement {atP.GetType().Name} {atP}");
 
@@ -630,7 +650,7 @@ sealed partial class DocumentVibrissa
         AddStatementItems(result);
         AddBigDefinitionSnippets(result);
 
-        if (!StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.All).Any(v => v.Position.Range.Start <= p))
+        if (!StatementWalker.EnumerateNodes(LastSuccessfulAST, StatementWalkerFilter.All).Any(v => v.Position.Range.Start <= p))
         {
             result.AddRange(new CompletionItem() { Kind = CompletionItemKind.Keyword, Label = DeclarationKeywords.Using });
         }

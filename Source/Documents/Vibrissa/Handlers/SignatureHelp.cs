@@ -4,7 +4,6 @@ using Vibrissa;
 using Vibrissa.Compiler;
 using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
-using Position = Vibrissa.Position;
 
 namespace Vibrissa.LanguageServer.DocumentManagers;
 
@@ -18,7 +17,7 @@ sealed partial class DocumentVibrissa
 
         AnyCallExpression? call = null;
 
-        foreach (INode item in StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.At(p)))
+        foreach (INode item in StatementWalker.EnumerateNodes(LastSuccessfulAST, StatementWalkerFilter.At(p)))
         {
             if (item is AnyCallExpression anyCall)
             {
@@ -30,12 +29,11 @@ sealed partial class DocumentVibrissa
             {
                 if (variableDeclaration.Type is TypeInstanceFunction functionType
                     && functionType.FunctionReturnType is TypeInstanceSimple typeInstanceSimple
-                    && !typeInstanceSimple.TemplateArguments.HasValue)
+                    && typeInstanceSimple.TemplateArguments is null)
                 {
                     if (!new Position(functionType.Brackets).Range.Contains(p)) continue;
                     call = new AnyCallExpression(
                         new IdentifierExpression(typeInstanceSimple.Identifier, typeInstanceSimple.File),
-                        null,
                         ArgumentListExpression.CreateAnonymous(functionType.Brackets, functionType.File),
                         functionType.File
                     );
@@ -67,7 +65,7 @@ sealed partial class DocumentVibrissa
 
         ImmutableArray<GeneralType?> methodArgumentTypes = functionCall.MethodArguments.Select(v => v.CompiledType).ToImmutableArray();
 
-        IEnumerable<CompiledFunctionDefinition> candidatesBuilder = CompilerResult.FunctionDefinitions
+        IEnumerable<CompiledFunctionDefinition> candidatesBuilder = LastSuccessfulCompilerResult.FunctionDefinitions
             .Where(v =>
             {
                 if (v.Identifier != functionCall.Identifier.Content) return false;

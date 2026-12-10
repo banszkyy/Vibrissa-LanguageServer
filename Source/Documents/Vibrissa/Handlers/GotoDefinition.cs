@@ -62,7 +62,7 @@ sealed partial class DocumentVibrissa
 
         SinglePosition p = e.Position.ToCool();
 
-        foreach (UsingDirective @using in AST.Usings.IsDefault ? ImmutableArray<UsingDirective>.Empty : AST.Usings)
+        foreach (UsingDirective @using in LastAST.Usings.IsDefault ? ImmutableArray<UsingDirective>.Empty : LastAST.Usings)
         {
             if (@using.Path.IsEmpty) continue;
             var pathPos = new Position(@using.Path);
@@ -136,7 +136,7 @@ sealed partial class DocumentVibrissa
         Range<SinglePosition> range = default;
         object? reference = null;
 
-        if (AST.GetStatementAt(p, out Statement? statement))
+        if (LastAST.GetStatementAt(p, out Statement? statement))
         {
             foreach (ISmallNode item in StatementWalker.EnumerateNodes(statement, StatementWalkerFilter.At(p)))
             {

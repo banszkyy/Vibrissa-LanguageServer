@@ -12,7 +12,7 @@ sealed partial class DocumentVibrissa
 
         List<FoldingRange> result = new();
 
-        foreach (var v in AST.AllFunctions)
+        foreach (var v in LastAST.AllFunctions)
         {
             result.Add(new()
             {
@@ -23,7 +23,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (var v in AST.Structs)
+        foreach (var v in LastAST.Structs)
         {
             result.Add(new()
             {
@@ -34,7 +34,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (var v in AST.EnumDefinitions)
+        foreach (var v in LastAST.EnumDefinitions)
         {
             result.Add(new()
             {
@@ -45,7 +45,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (INode v in StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.All))
+        foreach (INode v in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.All))
         {
             switch (v)
             {

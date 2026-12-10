@@ -17,14 +17,14 @@ sealed partial class DocumentVibrissa
 
         Logger.Debug($"Inline values at {stopped}");
 
-        foreach (var v in AST.AllFunctions)
+        foreach (var v in LastAST.AllFunctions)
         {
             if (v.Location.File != request.TextDocument.Uri) continue;
             if (!RangeUtils.Overlaps(stopped, v.Location.Position.Range)) continue;
             range = RangeUtils.Intersect(range, v.Location.Position.Range);
         }
 
-        foreach (var v in AST.AllFunctions)
+        foreach (var v in LastAST.AllFunctions)
         {
             if (v.Location.File != request.TextDocument.Uri) continue;
             if (!RangeUtils.Overlaps(range, v.Location.Position.Range)) continue;
@@ -39,7 +39,7 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        foreach (var v in StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.At(range)))
+        foreach (var v in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.At(range)))
         {
             if (v is VariableDefinition variableDefinition)
             {

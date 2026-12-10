@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Text;
-using Vibrissa;
 using Vibrissa.Compiler;
-using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
 using Vibrissa.Tokens;
 
@@ -36,7 +34,7 @@ sealed partial class DocumentVibrissa
                     foreach (TypeInstance x in EnumerateNestedTypeInstances(w.To)) yield return x;
                     break;
                 case TypeInstanceSimple w:
-                    if (w.TemplateArguments.HasValue) foreach (TypeInstance x in w.TemplateArguments.Value.SelectMany(v => v is TemplateArgumentExpressionType w ? EnumerateNestedTypeInstances(w.Value) : [])) yield return x;
+                    if (w.TemplateArguments is not null) foreach (TypeInstance x in w.TemplateArguments.Arguments.SelectMany(v => v is TemplateArgumentExpressionType w ? EnumerateNestedTypeInstances(w.Value) : [])) yield return x;
                     break;
                 case TypeInstanceStackArray w:
                     foreach (TypeInstance x in EnumerateNestedTypeInstances(w.StackArrayOf)) yield return x;
@@ -48,7 +46,7 @@ sealed partial class DocumentVibrissa
 
         if (arrayLengthHints)
         {
-            foreach (TypeInstanceStackArray arrayType in StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.At(range)).OfType<TypeInstanceStackArray>())
+            foreach (TypeInstanceStackArray arrayType in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.At(range)).OfType<TypeInstanceStackArray>())
             {
                 if (arrayType.StackArraySize is null
                     && arrayType.CompiledType is not null
@@ -69,24 +67,29 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        foreach (INode item in StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.At(range)))
+        foreach (INode item in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.At(range)))
         {
             switch (item)
             {
                 case AnyCallExpression v:
                     {
                         if (v.Reference is null) continue;
-                        if (templateHints && v.TemplateArguments is null && v.Reference.TemplateArguments is not null && v.Reference.Function.Definition.Template is not null)
+                        if (templateHints && v.Expression is not TemplateIdentifierInstanceExpression && v.Reference.TemplateArguments is not null && v.Reference.Function.Definition.Template is not null)
                         {
                             StringBuilder? newText = new();
                             List<InlayHintLabelPart> parts = [];
                             newText.Append('<');
-                            foreach (Token i in v.Reference.Function.Definition.Template.Parameters)
+                            for (int j = 0; j < v.Reference.Function.Definition.Template.Parameters.Length; j++)
                             {
+                                Token i = v.Reference.Function.Definition.Template.Parameters[j];
                                 if (parts.Count > 0) parts.Add(new InlayHintLabelPart() { Value = ", " });
                                 CompiledTemplateArgument? w = v.Reference.TemplateArguments.TryGetValue(i.Content, out CompiledTemplateArgument? w2) ? w2 : null;
                                 if (w is null) newText = null;
-                                else newText?.Append(w.ToString());
+                                else
+                                {
+                                    if (j > 0) newText?.Append(", ");
+                                    newText?.Append(w.ToString());
+                                }
                                 parts.Add(new()
                                 {
                                     Value = w is null ? "?" : w.ToString(),

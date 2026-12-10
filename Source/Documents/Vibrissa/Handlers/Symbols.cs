@@ -13,7 +13,7 @@ sealed partial class DocumentVibrissa
 
         List<SymbolInformationOrDocumentSymbol> result = new();
 
-        foreach (FunctionDefinition function in AST.Functions)
+        foreach (FunctionDefinition function in LastAST.Functions)
         {
             if (function.File != e.TextDocument.Uri) continue;
 
@@ -27,7 +27,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (FunctionDefinition function in AST.Operators)
+        foreach (FunctionDefinition function in LastAST.Operators)
         {
             if (function.File != e.TextDocument.Uri) continue;
 
@@ -41,7 +41,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (StructDefinition @struct in AST.Structs)
+        foreach (StructDefinition @struct in LastAST.Structs)
         {
             if (@struct.File != e.TextDocument.Uri) continue;
 
@@ -108,7 +108,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (AliasDefinition alias in AST.AliasDefinitions)
+        foreach (AliasDefinition alias in LastAST.AliasDefinitions)
         {
             if (alias.File != e.TextDocument.Uri) continue;
 
@@ -121,7 +121,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (EnumDefinition @enum in AST.EnumDefinitions)
+        foreach (EnumDefinition @enum in LastAST.EnumDefinitions)
         {
             if (@enum.File != e.TextDocument.Uri) continue;
 
@@ -147,7 +147,7 @@ sealed partial class DocumentVibrissa
             });
         }
 
-        foreach (VariableDefinition variable in AST.TopLevelStatements.OfType<VariableDefinition>())
+        foreach (VariableDefinition variable in LastAST.TopLevelStatements.OfType<VariableDefinition>())
         {
             if (variable.File != e.TextDocument.Uri) continue;
 

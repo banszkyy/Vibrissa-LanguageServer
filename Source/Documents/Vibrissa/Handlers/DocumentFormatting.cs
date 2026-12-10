@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.Serialization;
-using Vibrissa;
 using Vibrissa.Compiler;
 using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
@@ -121,17 +119,17 @@ sealed partial class DocumentVibrissa
                 break;
             case TypeInstanceSimple v:
                 ir.Add(v.Identifier);
-                if (v.TemplateArguments.HasValue)
+                if (v.TemplateArguments is not null)
                 {
                     ir.Add("<");
-                    for (int i = 0; i < v.TemplateArguments.Value.Length; i++)
+                    for (int i = 0; i < v.TemplateArguments.Arguments.Length; i++)
                     {
                         if (i > 0)
                         {
                             ir.Add(",");
                             ir.Add(FormatIRSpace.Instance);
                         }
-                        BuildFormatIR(v.TemplateArguments.Value[i], ir, indent, options);
+                        BuildFormatIR(v.TemplateArguments.Arguments[i], ir, indent, options);
                     }
                     ir.Add(">");
                 }
@@ -778,6 +776,7 @@ sealed partial class DocumentVibrissa
             BuildFormatIR(structDefinition.Template, ir, indent, options);
         }
 
+        ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
         ir.Add(structDefinition.BracketStart);
         bool hadAnyNodes = false;
         foreach (var node in StatementWalker.EnumerateNodes(structDefinition, StatementWalkerFilter.AllTopLevel).OrderBy(v => v.Position))
@@ -808,7 +807,7 @@ sealed partial class DocumentVibrissa
         }
         if (!hadAnyNodes)
         {
-            ir.Add(FormatIRWhitespace.Instance);
+            ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
         }
         else
         {
@@ -944,10 +943,11 @@ sealed partial class DocumentVibrissa
     {
         await AwaitForCompilation(Version, RecompileLevel.Light, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrEmpty(Content)) return [];
+        if (LastAST.Tokens.IsDefaultOrEmpty) return [];
 
         List<FormatIRNode> ir = [];
 
-        foreach (INode item in StatementWalker.EnumerateNodes(AST, StatementWalkerFilter.AllTopLevel).OrderBy(v => v.Position))
+        foreach (INode item in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.AllTopLevel).OrderBy(v => v.Position))
         {
             switch (item)
             {

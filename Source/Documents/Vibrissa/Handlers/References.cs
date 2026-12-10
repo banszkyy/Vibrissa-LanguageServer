@@ -37,39 +37,39 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        if (CompilerResult.GetFunctionAt(Uri, p, out CompiledFunctionDefinition? function))
+        if (LastCompilerResult.GetFunctionAt(Uri, p, out CompiledFunctionDefinition? function))
         {
             AddReferences(function);
         }
-        else if (CompilerResult.GetGeneralFunctionAt(Uri, p, out CompiledGeneralFunctionDefinition? generalFunction))
+        else if (LastCompilerResult.GetGeneralFunctionAt(Uri, p, out CompiledGeneralFunctionDefinition? generalFunction))
         {
             AddReferences(generalFunction);
         }
-        else if (CompilerResult.GetOperatorAt(Uri, p, out CompiledOperatorDefinition? @operator))
+        else if (LastCompilerResult.GetOperatorAt(Uri, p, out CompiledOperatorDefinition? @operator))
         {
             AddReferences(@operator!);
         }
-        else if (CompilerResult.GetStructAt(Uri, p, out CompiledStruct? @struct))
+        else if (LastCompilerResult.GetStructAt(Uri, p, out CompiledStruct? @struct))
         {
             AddReferences(@struct!);
         }
-        else if (CompilerResult.GetAliasAt(Uri, p, out var alias))
+        else if (LastCompilerResult.GetAliasAt(Uri, p, out var alias))
         {
             AddReferences(alias!);
         }
-        else if (CompilerResult.GetEnumAt(Uri, p, out var @enum))
+        else if (LastCompilerResult.GetEnumAt(Uri, p, out var @enum))
         {
             AddReferences(@enum!);
         }
-        else if (CompilerResult.GetEnumMemberAt(Uri, p, out var enumMember))
+        else if (LastCompilerResult.GetEnumMemberAt(Uri, p, out var enumMember))
         {
             AddReferences(enumMember!);
         }
-        else if (CompilerResult.GetFieldAt(Uri, p, out var field))
+        else if (LastCompilerResult.GetFieldAt(Uri, p, out var field))
         {
             AddReferences(field!);
         }
-        else if (AST.GetTypeInstanceAt(p, out var typeInstance, out var compiledType))
+        else if (LastAST.GetTypeInstanceAt(p, out var typeInstance, out var compiledType))
         {
             GetDeepestTypeInstance(ref typeInstance, ref compiledType, p);
             Logger.Info(typeInstance);
@@ -87,7 +87,7 @@ sealed partial class DocumentVibrissa
                 AddReferences(structType.Struct!);
             }
         }
-        else if (AST.GetStatementAt(p, out var statement))
+        else if (LastAST.GetStatementAt(p, out var statement))
         {
             Logger.Info($"{statement.GetType().Name} {statement}");
             if (statement is IReferenceableTo referenceableTo)

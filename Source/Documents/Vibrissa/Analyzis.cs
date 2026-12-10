@@ -10,8 +10,6 @@ using Vibrissa.Runtime.Bytecode;
 using Vibrissa.Source;
 using Vibrissa.Tokens;
 using Vibrissa.Workspaces;
-using Diagnostic = Vibrissa.Diagnostic;
-using Vibrissa.Parsing.AST;
 
 namespace Vibrissa.LanguageServer.DocumentManagers;
 
@@ -28,8 +26,13 @@ partial class DocumentVibrissa
     static readonly ConcurrentDictionary<Uri, CacheItem> Cache = new();
 
     public ImmutableArray<Token> Tokens;
-    public ParserResult AST;
-    public CompilerResult CompilerResult;
+    public ParserResult LastAST;
+    public CompilerResult LastCompilerResult;
+    public ParserResult? _lastSuccessfulAST;
+    public CompilerResult? _lastSuccessfulCompilerResult;
+
+    public ParserResult LastSuccessfulAST => _lastSuccessfulAST ?? LastAST;
+    public CompilerResult LastSuccessfulCompilerResult => _lastSuccessfulCompilerResult ?? LastCompilerResult;
 
     public CompilerSettings CompilerSettings;
 
@@ -272,8 +275,14 @@ partial class DocumentVibrissa
                 Logger.Warn($"Compiled file not found");
             }
             Tokens = !raw.AST.OriginalTokens.IsDefault ? raw.AST.OriginalTokens : !raw.Tokens.Tokens.IsDefault ? Tokens : ImmutableArray<Token>.Empty;
-            AST = raw.AST.IsNotEmpty ? raw.AST : AST;
-            CompilerResult = compilerResult;
+            LastAST = raw.AST.IsNotEmpty ? raw.AST : LastAST;
+            LastCompilerResult = compilerResult;
+
+            if (!diagnostics.HasErrors)
+            {
+                _lastSuccessfulAST = LastAST;
+                _lastSuccessfulCompilerResult = LastCompilerResult;
+            }
 
             compiledFiles = new(compilerResult.RawTokens.Select(v => v.File));
             Logger.Info($"Validated {CurrentlyCompilingVersion}");

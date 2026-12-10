@@ -16,7 +16,7 @@ sealed partial class DocumentVibrissa
 
         Range<SinglePosition> range = request.Range.ToCool();
 
-        if (AST.GetStatementAt(range.Start, out var statement))
+        if (LastAST.GetStatementAt(range.Start, out var statement))
         {
             if (statement is VariableDefinition variableDefinition)
             {
@@ -80,13 +80,13 @@ sealed partial class DocumentVibrissa
         }
 
         HashSet<CompiledStatement> visitedStatements = new();
-        foreach (var v in StatementWalker.EnumerateNodes(CompilerResult, StatementWalkerFilter.All))
+        foreach (var v in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.All))
         {
             if (v.Location.File != Uri) continue;
             if (!v.Location.Position.Range.Contains(range.Start)) continue;
             if (v is not CompiledFunctionCall compiledFunctionCall) continue;
 
-            CompiledFunction? f = CompilerResult.Functions.FirstOrDefault(v => Vibrissa.Utils.ReferenceEquals(v.Function, compiledFunctionCall.Function.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, compiledFunctionCall.Function.TemplateArguments));
+            CompiledFunction? f = LastCompilerResult.Functions.FirstOrDefault(v => Vibrissa.Utils.ReferenceEquals(v.Function, compiledFunctionCall.Function.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, compiledFunctionCall.Function.TemplateArguments));
 
             if (f is null) break;
 

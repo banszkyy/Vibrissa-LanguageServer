@@ -35,12 +35,15 @@ sealed class Documents : ISourceProviderSync, ISourceQueryProvider, IVersionProv
 
     public bool TryGet(DocumentUri uri, [NotNullWhen(true)] out DocumentBase? document)
     {
-        for (int i = 0; i < _documents.Count; i++)
+        lock (_documents)
         {
-            if (_documents[i].Uri == uri)
+            foreach (DocumentBase v in _documents)
             {
-                document = _documents[i];
-                return true;
+                if (v.Uri == uri)
+                {
+                    document = v;
+                    return true;
+                }
             }
         }
         document = null;
@@ -49,12 +52,15 @@ sealed class Documents : ISourceProviderSync, ISourceQueryProvider, IVersionProv
 
     public bool TryGetNotebook(DocumentUri uri, [NotNullWhen(true)] out NotebookBase? notebook)
     {
-        for (int i = 0; i < _notebooks.Count; i++)
+        lock (_notebooks)
         {
-            if (_notebooks[i].Uri == uri)
+            foreach (NotebookBase v in _notebooks)
             {
-                notebook = _notebooks[i];
-                return true;
+                if (v.Uri == uri)
+                {
+                    notebook = v;
+                    return true;
+                }
             }
         }
         notebook = null;
@@ -65,32 +71,41 @@ sealed class Documents : ISourceProviderSync, ISourceQueryProvider, IVersionProv
     {
         Logger.Debug($"[Docs] Unregister ({documentId})");
 
-        for (int i = _documents.Count - 1; i >= 0; i--)
+        lock (_documents)
         {
-            if (_documents[i].Uri == documentId)
+            for (int i = _documents.Count - 1; i >= 0; i--)
             {
-                _documents.RemoveAt(i);
+                if (_documents[i].Uri == documentId)
+                {
+                    _documents.RemoveAt(i);
+                }
             }
         }
 
-        for (int i = _notebooks.Count - 1; i >= 0; i--)
+        lock (_notebooks)
         {
-            if (_notebooks[i].Uri == documentId)
+            for (int i = _notebooks.Count - 1; i >= 0; i--)
             {
-                _notebooks.RemoveAt(i);
+                if (_notebooks[i].Uri == documentId)
+                {
+                    _notebooks.RemoveAt(i);
+                }
             }
         }
     }
 
     public void RemoveDuplicates()
     {
-        for (int i = _documents.Count - 1; i >= 0; i--)
+        lock (_documents)
         {
-            for (int j = _documents.Count - 1; j >= i + 1; j--)
+            for (int i = _documents.Count - 1; i >= 0; i--)
             {
-                if (_documents[i].Uri == _documents[j].Uri)
+                for (int j = _documents.Count - 1; j >= i + 1; j--)
                 {
-                    _documents.RemoveAt(i);
+                    if (_documents[i].Uri == _documents[j].Uri)
+                    {
+                        _documents.RemoveAt(i);
+                    }
                 }
             }
         }
