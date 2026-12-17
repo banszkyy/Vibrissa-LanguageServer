@@ -540,7 +540,7 @@ sealed partial class DocumentVibrissa
                 ir.Add(",");
                 ir.Add(FormatIRSpace.Instance);
             }
-            ir.Add(templateInfo.Parameters[i]);
+            ir.Add(templateInfo.Parameters[i].Identifier);
         }
         ir.Add(templateInfo.Brackets.End);
     }

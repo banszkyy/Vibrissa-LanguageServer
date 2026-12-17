@@ -229,12 +229,12 @@ sealed partial class DocumentVibrissa
         }
 
         SinglePosition p = e.Position.ToCool();
-        SinglePosition p2 = p;
+        SinglePosition pCorrected = p;
         {
             int j = -1;
             for (int i = 0; i < Tokens.Length; i++)
             {
-                if (!Tokens[i].Position.Range.Contains(p2)) continue;
+                if (!Tokens[i].Position.Range.Contains(pCorrected)) continue;
                 j = i;
                 break;
             }
@@ -243,20 +243,21 @@ sealed partial class DocumentVibrissa
             {
                 while (j >= 0 && Tokens[j].TokenType is TokenType.Whitespace or TokenType.Comment or TokenType.CommentMultiline or TokenType.LineBreak or TokenType.PreprocessSkipped)
                 {
-                    p2 = Tokens[j].Position.Range.Start;
+                    pCorrected = Tokens[j].Position.Range.Start;
                     j--;
                 }
+                Logger.Debug($"Completion position corrected to {pCorrected} right after token `{Tokens[j]}`");
             }
         }
 
         List<CompletionItem> result = new();
 
         foreach (AttributeDecorator? attribute in
-            LastSuccessfulAST.AliasDefinitions.Cast<IHaveAttributes>()
-            .Append(LastSuccessfulAST.Structs)
-            .Append(LastSuccessfulAST.AllFunctions)
-            .Append(LastSuccessfulAST.EnumDefinitions)
-            .Append(StatementWalker.EnumerateNodes(LastSuccessfulAST, StatementWalkerFilter.All).OfType<IHaveAttributes>())
+            LastAST.AliasDefinitions.Cast<IHaveAttributes>()
+            .Append(LastAST.Structs)
+            .Append(LastAST.AllFunctions)
+            .Append(LastAST.EnumDefinitions)
+            .Append(StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.All).OfType<IHaveAttributes>())
             .SelectMany(v => v.Attributes)
         )
         {
@@ -332,9 +333,9 @@ sealed partial class DocumentVibrissa
             }
         }
 
-        foreach (UsingDirective @using in LastSuccessfulAST.Usings)
+        foreach (UsingDirective @using in LastAST.Usings)
         {
-            if (@using.Position.Range.End < p2) continue;
+            if (@using.Position.Range.End < pCorrected) continue;
             if (p <= @using.Keyword.Position.Range.End) continue;
 
             HashSet<Uri> uris = new();
@@ -380,25 +381,26 @@ sealed partial class DocumentVibrissa
             return result;
         }
 
-        foreach (INode statement in StatementWalker.EnumerateNodes(LastSuccessfulAST, StatementWalkerFilter.Before(p)))
+        foreach (INode statement in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.Before(p)))
         {
             GeneralType? objectType = null;
             Expression? objectExpression = null;
 
-            if (statement.Position.Range.Contains(p))
+            if (statement.Position.Range.Contains(pCorrected))
             {
                 Logger.Debug($"???: `{statement.GetType().Name}` `{statement}`");
             }
 
             if (statement is FieldExpression fieldExpression
-                && fieldExpression.Position.Range.Contains(p))
+                && fieldExpression.Position.Range.Contains(pCorrected)
+                && pCorrected >= fieldExpression.Dot.Position.Range.End)
             {
                 objectExpression = fieldExpression.Object;
                 Logger.Debug($"Object: `{objectExpression}`");
             }
 
             if (statement is IdentifierExpression identifierExpression
-                && new Range<SinglePosition>(identifierExpression.Identifier.Position.Range.Start, identifierExpression.Identifier.Position.Range.End + 1).Contains(p)
+                && new Range<SinglePosition>(identifierExpression.Identifier.Position.Range.Start, identifierExpression.Identifier.Position.Range.End + 1).Contains(pCorrected)
                 && e.Context is not null
                 && e.Context.TriggerKind == CompletionTriggerKind.TriggerCharacter
                 && e.Context.TriggerCharacter == ".")
@@ -433,7 +435,7 @@ sealed partial class DocumentVibrissa
                         return result;
                     }
 
-                    foreach (EnumDefinition enumDefinition in LastSuccessfulAST.EnumDefinitions)
+                    foreach (EnumDefinition enumDefinition in LastAST.EnumDefinitions)
                     {
                         if (enumDefinition.Identifier.Content != objectIdentifierExpression.Content) continue;
                         if (!enumDefinition.CanUse(Uri)) continue;
@@ -546,21 +548,21 @@ sealed partial class DocumentVibrissa
             }
 
             if (statement is NewInstanceExpression newInstanceExpression
-                && newInstanceExpression.Type.Position.Range.Contains(p))
+                && newInstanceExpression.Type.Position.Range.Contains(pCorrected))
             {
                 AddTypeItems(result);
                 return result;
             }
 
             if (statement is InitializationExpression initializationExpression
-                && initializationExpression.Position.Range.Contains(p))
+                && initializationExpression.Position.Range.Contains(pCorrected))
             {
                 if (initializationExpression.CompiledType is not null)
                 {
                     bool expectsField = true;
                     foreach (InitializationExpressionItem item in initializationExpression.Values)
                     {
-                        if (item.Operator.Position.Range.End <= p && p <= (item.Comma?.Position.Range.Start ?? item.Value.Position.Range.End))
+                        if (item.Operator.Position.Range.End <= pCorrected && pCorrected <= (item.Comma?.Position.Range.Start ?? item.Value.Position.Range.End))
                         {
                             expectsField = false;
                         }
@@ -586,17 +588,17 @@ sealed partial class DocumentVibrissa
             }
 
             if (statement is MissingExpression
-                && statement.Position.Range.Contains(p))
+                && statement.Position.Range.Contains(pCorrected))
             {
                 AddExpressionItems(result);
                 return result;
             }
         }
 
-        foreach (var s in LastSuccessfulAST.Structs)
+        foreach (var s in LastAST.Structs)
         {
             if (s.File != Uri) continue;
-            if (!s.Position.Range.Contains(p)) continue;
+            if (!s.Position.Range.Contains(pCorrected)) continue;
 
             foreach (var f in
                 s.Functions
@@ -604,7 +606,7 @@ sealed partial class DocumentVibrissa
                 .Append(s.GeneralFunctions)
                 .Append(s.Operators))
             {
-                if (!s.Position.Range.Contains(p)) continue;
+                if (!s.Position.Range.Contains(pCorrected)) continue;
 
                 goto _;
             }
@@ -612,7 +614,7 @@ sealed partial class DocumentVibrissa
             foreach (var f in
                 s.Fields)
             {
-                if (!s.Position.Range.Contains(p)) continue;
+                if (!s.Position.Range.Contains(pCorrected)) continue;
 
                 goto _;
             }
@@ -627,7 +629,7 @@ sealed partial class DocumentVibrissa
         _:;
         }
 
-        if (LastSuccessfulAST.GetStatementAt(p, out var atP) && atP is not Block)
+        if (LastAST.GetStatementAt(pCorrected, out var atP) && atP is not Block)
         {
             Logger.Trace($"Inside statement {atP.GetType().Name} {atP}");
 
@@ -650,7 +652,7 @@ sealed partial class DocumentVibrissa
         AddStatementItems(result);
         AddBigDefinitionSnippets(result);
 
-        if (!StatementWalker.EnumerateNodes(LastSuccessfulAST, StatementWalkerFilter.All).Any(v => v.Position.Range.Start <= p))
+        if (!StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.All).Any(v => v.Position.Range.Start <= pCorrected))
         {
             result.AddRange(new CompletionItem() { Kind = CompletionItemKind.Keyword, Label = DeclarationKeywords.Using });
         }

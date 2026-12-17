@@ -56,7 +56,7 @@ sealed partial class DocumentVibrissa
         if (function.Definition.Template is not null)
         {
             builder.Append('<');
-            builder.AppendJoin(", ", templateArguments is not null ? function.Definition.Template.Parameters.Select(v => templateArguments[v.Content].ToString()) : function.Definition.Template.Parameters.Select(v => v.Content));
+            builder.AppendJoin(", ", templateArguments is not null ? function.Definition.Template.Parameters.Select(v => templateArguments[v.Identifier.Content].ToString()) : function.Definition.Template.Parameters.Select(v => v.Identifier.Content));
             builder.Append('>');
         }
         builder.Append('(');

@@ -139,7 +139,7 @@ sealed partial class DocumentVibrissa
                     if (v.Definition.Template is not null)
                     {
                         label.Append('<');
-                        label.AppendJoin(", ", v.Definition.Template.Parameters.Select(v => v.Content));
+                        label.AppendJoin(", ", v.Definition.Template.Parameters.Select(v => v.Identifier.Content));
                         label.Append('>');
                     }
 

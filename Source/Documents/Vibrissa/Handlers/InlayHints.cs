@@ -81,9 +81,9 @@ sealed partial class DocumentVibrissa
                             newText.Append('<');
                             for (int j = 0; j < v.Reference.Function.Definition.Template.Parameters.Length; j++)
                             {
-                                Token i = v.Reference.Function.Definition.Template.Parameters[j];
+                                TemplateParameterDefinition i = v.Reference.Function.Definition.Template.Parameters[j];
                                 if (parts.Count > 0) parts.Add(new InlayHintLabelPart() { Value = ", " });
-                                CompiledTemplateArgument? w = v.Reference.TemplateArguments.TryGetValue(i.Content, out CompiledTemplateArgument? w2) ? w2 : null;
+                                CompiledTemplateArgument? w = v.Reference.TemplateArguments.TryGetValue(i.Identifier.Content, out CompiledTemplateArgument? w2) ? w2 : null;
                                 if (w is null) newText = null;
                                 else
                                 {

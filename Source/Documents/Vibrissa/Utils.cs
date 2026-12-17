@@ -94,7 +94,7 @@ sealed partial class DocumentVibrissa
                             for (int i = 0; i < simpleType.TemplateArguments.Arguments.Length; i++)
                             {
                                 TemplateArgumentExpression item = simpleType.TemplateArguments.Arguments[i];
-                                CompiledTemplateArgument item2 = structType.TemplateArguments[structType.Struct.Definition.Template.Parameters[i].Content];
+                                CompiledTemplateArgument item2 = structType.TemplateArguments[structType.Struct.Definition.Template.Parameters[i].Identifier.Content];
                                 if (item is not TemplateArgumentExpressionType item0) return;
                                 if (item2 is not CompiledTemplateArgumentType item20) return;
                                 if (item.Position.Range.Contains(position))
