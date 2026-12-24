@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
-using Vibrissa;
+using System.Text;
 using Vibrissa.Compiler;
-using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
+using Vibrissa.Tokens;
 
 namespace Vibrissa.LanguageServer.DocumentManagers;
 
@@ -80,62 +80,151 @@ sealed partial class DocumentVibrissa
         }
 
         HashSet<CompiledStatement> visitedStatements = new();
-        foreach (var v in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.All))
+        foreach (CompiledStatement v in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.All))
         {
             if (v.Location.File != Uri) continue;
-            if (!v.Location.Position.Range.Contains(range.Start)) continue;
-            if (v is not CompiledFunctionCall compiledFunctionCall) continue;
 
-            CompiledFunction? f = LastCompilerResult.Functions.FirstOrDefault(v => Vibrissa.Utils.ReferenceEquals(v.Function, compiledFunctionCall.Function.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, compiledFunctionCall.Function.TemplateArguments));
-
-            if (f is null) break;
-
-            Logger.Trace($"compiledFunctionCall: {compiledFunctionCall}");
-            Logger.Trace($"f: {f}");
-
-            if (f.Function.Parameters.Length != compiledFunctionCall.Arguments.Length) continue;
-            if (!visitedStatements.Add(v)) continue;
-
-            StatementCompiler.InlineContext inlineContext = new()
+            if (v is CompiledFunctionCall compiledFunctionCall && v.Location.Position.Range.Contains(range.Start))
             {
-                Arguments = f.Function.Parameters
-                    .Select((value, i) => (value.Identifier, compiledFunctionCall.Arguments[i]))
-                    .ToImmutableDictionary(v => v.Identifier, v => v.Item2),
-            };
+                CompiledFunction? f = LastCompilerResult.Functions.FirstOrDefault(v => Vibrissa.Utils.ReferenceEquals(v.Function, compiledFunctionCall.Function.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, compiledFunctionCall.Function.TemplateArguments));
 
-            if (StatementCompiler.InlineFunction(f.Body, inlineContext, out CompiledStatement? inlined1, out DiagnosticAt? inlineError))
-            {
-                Stringifier.Builder builder = new()
+                if (f is null) break;
+
+                Logger.Trace($"compiledFunctionCall: {compiledFunctionCall}");
+                Logger.Trace($"f: {f}");
+
+                if (f.Function.Parameters.Length != compiledFunctionCall.Arguments.Length) continue;
+                if (!visitedStatements.Add(v)) continue;
+
+                StatementCompiler.InlineContext inlineContext = new()
                 {
-                    IndentLevel = compiledFunctionCall.Location.Position.Range.Start.Character / 4,
+                    Arguments = f.Function.Parameters
+                        .Select((value, i) => (value.Identifier, compiledFunctionCall.Arguments[i]))
+                        .ToImmutableDictionary(v => v.Identifier, v => v.Item2),
                 };
-                Stringifier.Stringify(inlined1, builder);
-                result.Add(new CodeAction()
+
+                if (StatementCompiler.InlineFunction(f.Body, inlineContext, out CompiledStatement? inlined1, out DiagnosticAt? inlineError))
                 {
-                    Kind = CodeActionKind.RefactorInline,
-                    Title = $"Inline {f.Function.ToReadable()}",
-                    Edit = new WorkspaceEdit()
+                    Stringifier.Builder builder = new()
                     {
-                        Changes = new Dictionary<DocumentUri, IEnumerable<TextEdit>>()
+                        IndentLevel = compiledFunctionCall.Location.Position.Range.Start.Character / 4,
+                    };
+                    Stringifier.Stringify(inlined1, builder);
+                    result.Add(new CodeAction()
+                    {
+                        Kind = CodeActionKind.RefactorInline,
+                        Title = $"Inline {f.Function.ToReadable()}",
+                        Edit = new WorkspaceEdit()
                         {
+                            Changes = new Dictionary<DocumentUri, IEnumerable<TextEdit>>()
                             {
-                                Uri,
-                                new TextEdit[]
                                 {
-                                    new()
+                                    Uri,
+                                    new TextEdit[]
                                     {
-                                        Range = compiledFunctionCall.Location.Position.Range.ToOmniSharp(),
-                                        NewText = builder.ToString(),
+                                        new()
+                                        {
+                                            Range = compiledFunctionCall.Location.Position.Range.ToOmniSharp(),
+                                            NewText = builder.ToString(),
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                });
+                    });
+                }
+                else
+                {
+                    Logger.Trace($"Failed to inline {f.ToReadable()}: {inlineError}");
+                }
             }
-            else
+        }
+
+        {
+            for (int i = 0; i < LastAST.TopLevelStatements.Length; i++)
             {
-                Logger.Trace($"Failed to inline {f.ToReadable()}: {inlineError}");
+                if (LastAST.TopLevelStatements[i].Location.File == Uri
+                    && LastAST.TopLevelStatements[i] is VariableDefinition variableDefinition
+                    && variableDefinition.InitialValue is NewInstanceExpression newInstance
+                    && newInstance.Initialization is null)
+                {
+                    List<SimpleAssignmentStatement> setters = new();
+                    for (int j = i + 1; j < LastAST.TopLevelStatements.Length; j++)
+                    {
+                        if (LastAST.TopLevelStatements[j].Location.File == Uri
+                            && LastAST.TopLevelStatements[j] is SimpleAssignmentStatement setter
+                            && setter.Target is FieldExpression fieldAccess
+                            && fieldAccess.Object is IdentifierExpression variableAccess
+                            && variableAccess.Identifier.Content == variableDefinition.Identifier.Content)
+                        {
+                            setters.Add(setter);
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+
+                    Position position = variableDefinition.Location.Position.Union(setters.Select(v => v.Position.Union(v.Semicolon?.Position ?? v.Position)));
+
+                    if (setters.Count > 0 && RangeUtils.Overlaps(position.Range, range))
+                    {
+                        var ir = new List<FormatIRNode>();
+                        BuildFormatIR(new List<INode>()
+                        {
+                            new VariableDefinition(
+                                variableDefinition.Attributes,
+                                variableDefinition.Modifiers,
+                                variableDefinition.Type,
+                                variableDefinition.Identifier,
+                                new NewInstanceExpression(
+                                    newInstance.Keyword,
+                                    newInstance.Type,
+                                    new InitializationExpression(
+                                        setters.Select(v => new InitializationExpressionItem(
+                                            new PhantomToken("=", TokenType.Operator),
+                                            (v.Target as FieldExpression)!.Identifier,
+                                            v.Value,
+                                            new PhantomToken(","),
+                                            v.File
+                                        )).ToImmutableArray(),
+                                        TokenPair.CreateAnonymous("{", "}"),
+                                        newInstance.File
+                                    ),
+                                    newInstance.File
+                                ),
+                                variableDefinition.File),
+                        }, ir, position.Range.Start.Character / 4, null);
+                        StringBuilder stringBuilder = new();
+                        StringifyFormatIR(ir, stringBuilder, new()
+                        {
+                            Indentation = "    ",
+                        });
+
+                        result.Add(new CodeAction()
+                        {
+                            Kind = CodeActionKind.RefactorRewrite,
+                            Title = $"Use object initializer",
+                            Edit = new WorkspaceEdit()
+                            {
+                                Changes = new Dictionary<DocumentUri, IEnumerable<TextEdit>>()
+                                {
+                                    {
+                                        Uri,
+                                        new TextEdit[]
+                                        {
+                                            new()
+                                            {
+                                                Range = position.Range.ToOmniSharp(),
+                                                NewText = stringBuilder.ToString(),
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
             }
         }
 

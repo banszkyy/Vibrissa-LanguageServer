@@ -104,7 +104,7 @@ static class StatementExtensions
         return modifiers.Where(v => v.Content != "export");
     }
 
-    public static Vibrissa.Position GetInteractivePosition(ISmallNode statement) => statement switch
+    public static Position GetInteractivePosition(ISmallNode statement) => statement switch
     {
         AnyCallExpression v => v.Expression switch
         {
@@ -115,8 +115,8 @@ static class StatementExtensions
         UnaryOperatorCallExpression v => v.Operator.Position,
         VariableDefinition v => v.Identifier.Position,
         FieldExpression v => v.Identifier.Position,
-        ConstructorCallExpression v => v.Type.Position,
-        NewInstanceExpression v => v.Type.Position,
+        ConstructorCallExpression v => v.Keyword.Position,
+        NewInstanceExpression v => v.Keyword.Position,
         ManagedTypeCastExpression v => v.Type.Position,
         TypeInstanceSimple v => v.Identifier.Position,
         InitializationExpressionItem v => v.MemberIdentifier.Position,

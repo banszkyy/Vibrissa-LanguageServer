@@ -147,8 +147,8 @@ sealed partial class DocumentVibrissa
     static string GetConstantHover(CompiledVariableConstant variable) => $"(constant) {variable.Type} {variable.Identifier}{(variable.Value.IsNull ? "" : $" = {variable.Value.ToStringValue()}")}";
     static string GetParameterHover(CompiledParameter parameter) => $"(parameter) {string.Join(null, parameter.Definition.Modifiers.Select(v => $"{v} "))}{parameter.Type} {parameter.Identifier}{parameter.Definition.SpreadOperator}";
     static string GetParameterHover(ParameterDefinition parameter) => $"(parameter) {string.Join(null, parameter.Modifiers.Select(v => $"{v} "))}{parameter.Type} {parameter.Identifier}{parameter.SpreadOperator}";
-    static string GetFieldHover(CompiledField field) => $"(field) {field.Type} {field.Identifier}";
-    static string GetFieldHover(FieldDefinition field) => $"(field) {field.Type} {field.Identifier}";
+    static string GetFieldHover(CompiledField field) => $"(field) {field.Type} {field.Context.Definition.Identifier}.{field.Identifier}";
+    static string GetFieldHover(FieldDefinition field) => $"(field) {field.Type} {field.Context.Identifier}.{field.Identifier}";
 
     DefinitionHover? GetDefinitionHover(object? definition)
     {

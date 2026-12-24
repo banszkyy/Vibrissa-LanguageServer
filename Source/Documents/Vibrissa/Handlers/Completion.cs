@@ -69,14 +69,17 @@ sealed partial class DocumentVibrissa
 
                     if (!functionOverloads.TryGetValue(function.Identifier, out var overloads))
                     { overloads = functionOverloads[function.Identifier] = new(); }
-                    overloads.Add(function);
+                    if (!overloads.Any(v => Vibrissa.Utils.ReferenceEquals(v, function)))
+                    {
+                        overloads.Add(function);
+                    }
                 }
 
                 foreach ((string function, var overloads) in functionOverloads)
                 {
                     result.Add(new CompletionItem()
                     {
-                        Kind = CompletionItemKind.Function,
+                        Kind = overloads.Any(v => v.Context is not null) ? CompletionItemKind.Method : CompletionItemKind.Function,
                         Label = function,
                         LabelDetails = new CompletionItemLabelDetails()
                         {
@@ -499,8 +502,11 @@ sealed partial class DocumentVibrissa
                 {
                     if (prevType.Is(out StructType? structType))
                     {
-                        foreach (CompiledField field in structType.Struct.Fields)
+                        bool inStruct = structType.Struct.Definition.Position.Range.Contains(p);
+
+                        foreach (CompiledField field in structType.Struct.GetFieldsRecursively())
                         {
+                            if (inStruct && field.Definition.Protection == Protection.Private) continue;
                             result.Add(new CompletionItem()
                             {
                                 Kind = CompletionItemKind.Field,
@@ -522,7 +528,10 @@ sealed partial class DocumentVibrissa
 
                         if (!functionOverloads.TryGetValue(function.Identifier, out var overloads))
                         { overloads = functionOverloads[function.Identifier] = new(); }
-                        overloads.Add((function, (prevType.Is(out StructType? w) && function.Context == w.Struct) ? w.TemplateArguments : null));
+                        if (!overloads.Any(v => Vibrissa.Utils.ReferenceEquals(v.Function, function)))
+                        {
+                            overloads.Add((function, (prevType.Is(out StructType? w) && function.Context == w.Struct) ? w.TemplateArguments : null));
+                        }
                     }
                 }
 
@@ -530,7 +539,7 @@ sealed partial class DocumentVibrissa
                 {
                     result.Add(new CompletionItem()
                     {
-                        Kind = CompletionItemKind.Function,
+                        Kind = overloads.Any(v => v.Function.Context is not null) ? CompletionItemKind.Method : CompletionItemKind.Function,
                         Label = function,
                         LabelDetails = new CompletionItemLabelDetails()
                         {
@@ -572,7 +581,7 @@ sealed partial class DocumentVibrissa
                     {
                         ImmutableHashSet<string> assignedFields = initializationExpression.Values.Select(v => v.MemberIdentifier.Content).ToImmutableHashSet();
 
-                        foreach (CompiledField item in initializationExpression.CompiledType.Struct.Fields)
+                        foreach (CompiledField item in initializationExpression.CompiledType.Struct.GetFieldsRecursively())
                         {
                             if (assignedFields.Contains(item.Identifier)) continue;
 

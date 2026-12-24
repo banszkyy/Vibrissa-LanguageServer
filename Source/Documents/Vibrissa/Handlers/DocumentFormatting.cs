@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Vibrissa.Compiler;
 using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
@@ -9,7 +10,7 @@ namespace Vibrissa.LanguageServer.DocumentManagers;
 
 sealed partial class DocumentVibrissa
 {
-    abstract class FormatIRNode
+    closed class FormatIRNode
     {
         public static implicit operator FormatIRNode(Token token) => new FormatIRNodeText() { Text = token.ToOriginalString() };
         public static implicit operator FormatIRNode(string text) => new FormatIRNodeText() { Text = text };
@@ -66,7 +67,7 @@ sealed partial class DocumentVibrissa
         public override string ToString() => $"INDENT+{Size}";
     }
 
-    static void BuildFormatIR(AttributeDecorator attributeUsage, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(AttributeDecorator attributeUsage, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         ir.Add(attributeUsage.Brackets.Start);
         ir.Add(attributeUsage.Identifier);
@@ -87,7 +88,7 @@ sealed partial class DocumentVibrissa
         ir.Add(attributeUsage.Brackets.End);
     }
 
-    static void BuildFormatIR(TypeInstance? type, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(TypeInstance? type, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         switch (type)
         {
@@ -145,7 +146,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(Expression? statement, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(Expression? statement, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         if (statement is null) return;
         if (statement.SurroundingBrackets.HasValue)
@@ -270,6 +271,11 @@ sealed partial class DocumentVibrissa
                     ir.Add(v.Keyword);
                     ir.Add(FormatIRSpace.Instance);
                     BuildFormatIR(v.Type, ir, indent, options);
+                    if (v.Initialization is not null)
+                    {
+                        ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent });
+                        BuildFormatIR(v.Initialization, ir, indent, options);
+                    }
                     break;
                 }
             case PackExpression v:
@@ -331,7 +337,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(Statement? statement, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(Statement? statement, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         switch (statement)
         {
@@ -341,6 +347,30 @@ sealed partial class DocumentVibrissa
             case Expression v:
                 BuildFormatIR(v, ir, indent, options);
                 break;
+            case InitializationExpression v:
+                {
+                    ir.Add(v.Brackets.Start);
+                    if (v.Values.Length > 0)
+                    {
+                        foreach (var value in v.Values)
+                        {
+                            ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent + 1, });
+                            ir.Add(value.MemberIdentifier);
+                            ir.Add(FormatIRSpace.Instance);
+                            ir.Add(value.Operator);
+                            ir.Add(FormatIRSpace.Instance);
+                            BuildFormatIR(value.Value, ir, indent + 1, options);
+                            if (value.Comma is not null) ir.Add(value.Comma);
+                        }
+                        ir.Add(new FormatIRSpaceOrIndentedNewline() { Size = indent, });
+                    }
+                    else
+                    {
+                        ir.Add(FormatIRSpace.Instance);
+                    }
+                    ir.Add(v.Brackets.End);
+                    break;
+                }
             case ArgumentListExpression v:
                 ir.Add(v.Brackets.Start);
                 for (int i = 0; i < v.Arguments.Length; i++)
@@ -530,7 +560,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(TemplateDecorator templateInfo, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(TemplateDecorator templateInfo, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         ir.Add(templateInfo.Brackets.Start);
         for (int i = 0; i < templateInfo.Parameters.Length; i++)
@@ -545,7 +575,7 @@ sealed partial class DocumentVibrissa
         ir.Add(templateInfo.Brackets.End);
     }
 
-    static void BuildFormatIR(ParameterDefinition parameterDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(ParameterDefinition parameterDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         for (int i = 0; i < parameterDefinition.Modifiers.Length; i++)
         {
@@ -571,7 +601,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(ParameterDefinitionCollection parameterDefinitions, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(ParameterDefinitionCollection parameterDefinitions, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         ir.Add(parameterDefinitions.Brackets.Start);
         for (int i = 0; i < parameterDefinitions.Parameters.Length; i++)
@@ -586,7 +616,7 @@ sealed partial class DocumentVibrissa
         ir.Add(parameterDefinitions.Brackets.End);
     }
 
-    static void BuildFormatIR(FunctionDefinition functionDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(FunctionDefinition functionDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         foreach (AttributeDecorator a in functionDefinition.Attributes)
         {
@@ -622,7 +652,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(GeneralFunctionDefinition functionDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(GeneralFunctionDefinition functionDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         foreach (AttributeDecorator a in functionDefinition.Attributes)
         {
@@ -656,7 +686,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(FieldDefinition fieldDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(FieldDefinition fieldDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         foreach (AttributeDecorator a in fieldDefinition.Attributes)
         {
@@ -675,7 +705,7 @@ sealed partial class DocumentVibrissa
         ir.Add(fieldDefinition.Identifier);
     }
 
-    static void BuildFormatIR(EnumMemberDefinition enumMemberDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(EnumMemberDefinition enumMemberDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         ir.Add(enumMemberDefinition.Identifier);
         if (enumMemberDefinition.Value is not null)
@@ -687,7 +717,7 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static void BuildFormatIR(EnumDefinition enumDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(EnumDefinition enumDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         foreach (AttributeDecorator a in enumDefinition.Attributes)
         {
@@ -732,7 +762,7 @@ sealed partial class DocumentVibrissa
         ir.Add(enumDefinition.Brackets.End);
     }
 
-    static void BuildFormatIR(AliasDefinition aliasDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(AliasDefinition aliasDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         foreach (AttributeDecorator a in aliasDefinition.Attributes)
         {
@@ -753,7 +783,7 @@ sealed partial class DocumentVibrissa
         BuildFormatIR(aliasDefinition.Value, ir, indent, options);
     }
 
-    static void BuildFormatIR(StructDefinition structDefinition, List<FormatIRNode> ir, int indent, FormattingOptions options)
+    static void BuildFormatIR(StructDefinition structDefinition, List<FormatIRNode> ir, int indent, FormattingOptions? options)
     {
         foreach (AttributeDecorator a in structDefinition.Attributes)
         {
@@ -816,14 +846,66 @@ sealed partial class DocumentVibrissa
         ir.Add(structDefinition.BracketEnd);
     }
 
+    static void BuildFormatIR(INode node, List<FormatIRNode> ir, int indent, FormattingOptions? options)
+    {
+        switch (node)
+        {
+            case UsingDirective v:
+                ir.Add(v.Keyword);
+                ir.Add(FormatIRSpace.Instance);
+                for (int i = 0; i < v.Path.Length; i++)
+                {
+                    if (i > 0) ir.Add(".");
+                    ir.Add(v.Path[i]);
+                }
+                ir.Add(";");
+                ir.Add(FormatIRHardLine.Instance);
+                break;
+            case Statement v:
+                BuildFormatIR(v, ir, indent, options);
+                if (Parser.NeedSemicolon(v))
+                {
+                    ir.Add(";");
+                }
+                ir.Add(FormatIRHardLine.Instance);
+                break;
+            case FunctionDefinition v:
+                BuildFormatIR(v, ir, indent, options);
+                ir.Add(FormatIRHardLine.Instance);
+                break;
+            case StructDefinition v:
+                BuildFormatIR(v, ir, indent, options);
+                ir.Add(FormatIRHardLine.Instance);
+                break;
+            case EnumDefinition v:
+                BuildFormatIR(v, ir, indent, options);
+                ir.Add(FormatIRHardLine.Instance);
+                break;
+            case AliasDefinition v:
+                BuildFormatIR(v, ir, indent, options);
+                ir.Add(FormatIRHardLine.Instance);
+                break;
+            default:
+                throw new UnreachableException(node.GetType().Name);
+        }
+    }
+
+    static void BuildFormatIR(IEnumerable<INode> nodes, List<FormatIRNode> ir, int indent, FormattingOptions? options)
+    {
+        foreach (var node in nodes)
+        {
+            BuildFormatIR(node, ir, indent, options);
+        }
+    }
+
     class StringConsumer
     {
         public readonly string Text;
-        readonly FormattingOptions Options;
+        readonly FormattingOptions? Options;
         public int Index;
         public SinglePosition Position;
 
-        public StringConsumer(string text, FormattingOptions options)
+        public StringConsumer(string text, FormattingOptions? options)
         {
             Text = text;
             Index = 0;
@@ -890,7 +972,7 @@ sealed partial class DocumentVibrissa
                 case FormatIRIndent w:
                     if (w.Size == 0) return true;
                     int indentSize = 0;
-                    int size = w.Size * (Options.TryGetValue("tabSize", out BooleanNumberString tabSizeValue) ? tabSizeValue.IsInteger ? tabSizeValue.Integer : 4 : 4);
+                    int size = w.Size * (Options is not null && Options.TryGetValue("tabSize", out BooleanNumberString tabSizeValue) ? tabSizeValue.IsInteger ? tabSizeValue.Integer : 4 : 4);
                     while (start < Text.Length && Text[start] == ' ')
                     {
                         start++;
@@ -939,6 +1021,51 @@ sealed partial class DocumentVibrissa
         }
     }
 
+    sealed class StringifyFormatIROptions
+    {
+        public required string Indentation { get; init; }
+    }
+
+    static void StringifyFormatIR(FormatIRNode node, StringBuilder builder, StringifyFormatIROptions options)
+    {
+        switch (node)
+        {
+            case FormatIRNodeText v:
+                builder.Append(v.Text);
+                break;
+            case FormatIRHardLine:
+                builder.AppendLine();
+                break;
+            case FormatIRSpace:
+                builder.Append(' ');
+                break;
+            case FormatIRWhitespace:
+                builder.Append(' ');
+                break;
+            case FormatIRSpaceOrIndentedNewline v:
+                builder.AppendLine();
+                for (int i = 0; i < v.Size; i++)
+                {
+                    builder.Append(options.Indentation);
+                }
+                break;
+            case FormatIRManyWhitespace:
+                builder.Append(' ');
+                break;
+            case FormatIRIndent v:
+                for (int i = 0; i < v.Size; i++)
+                {
+                    builder.Append(options.Indentation);
+                }
+                break;
+        }
+    }
+
+    static void StringifyFormatIR(IEnumerable<FormatIRNode> nodes, StringBuilder builder, StringifyFormatIROptions options)
+    {
+        foreach (FormatIRNode node in nodes) StringifyFormatIR(node, builder, options);
+    }
+
     public override async Task<IEnumerable<TextEdit>?> DocumentFormatting(DocumentFormattingParams request, CancellationToken cancellationToken)
     {
         await AwaitForCompilation(Version, RecompileLevel.Light, cancellationToken).ConfigureAwait(false);
@@ -949,46 +1076,7 @@ sealed partial class DocumentVibrissa
 
         foreach (INode item in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.AllTopLevel).OrderBy(v => v.Position))
         {
-            switch (item)
-            {
-                case UsingDirective v:
-                    ir.Add(v.Keyword);
-                    ir.Add(FormatIRSpace.Instance);
-                    for (int i = 0; i < v.Path.Length; i++)
-                    {
-                        if (i > 0) ir.Add(".");
-                        ir.Add(v.Path[i]);
-                    }
-                    ir.Add(";");
-                    ir.Add(FormatIRHardLine.Instance);
-                    break;
-                case Statement v:
-                    BuildFormatIR(v, ir, 0, request.Options);
-                    if (Parser.NeedSemicolon(v))
-                    {
-                        ir.Add(";");
-                    }
-                    ir.Add(FormatIRHardLine.Instance);
-                    break;
-                case FunctionDefinition v:
-                    BuildFormatIR(v, ir, 0, request.Options);
-                    ir.Add(FormatIRHardLine.Instance);
-                    break;
-                case StructDefinition v:
-                    BuildFormatIR(v, ir, 0, request.Options);
-                    ir.Add(FormatIRHardLine.Instance);
-                    break;
-                case EnumDefinition v:
-                    BuildFormatIR(v, ir, 0, request.Options);
-                    ir.Add(FormatIRHardLine.Instance);
-                    break;
-                case AliasDefinition v:
-                    BuildFormatIR(v, ir, 0, request.Options);
-                    ir.Add(FormatIRHardLine.Instance);
-                    break;
-                default:
-                    throw new UnreachableException(item.GetType().Name);
-            }
+            BuildFormatIR(item, ir, 0, request.Options);
         }
 
         List<TextEdit> res = [];
