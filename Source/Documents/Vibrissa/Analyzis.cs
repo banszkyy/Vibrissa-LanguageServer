@@ -252,12 +252,11 @@ partial class DocumentVibrissa
                 }
 
                 Logger.Debug($"  Compiling:{string.Join(null, files.Select(v => $"\n   {v}"))}");
-                Compiler ??= new(compilerSettings, diagnostics, Logger.Instance);
+                Compiler ??= new(compilerSettings, diagnostics);
                 Compiler.Diagnostics = diagnostics;
-                Compiler.Logger = Logger.Instance;
                 compilerResult = Compiler.CompileFiles(files);
                 Compiler.IsCached = true;
-                //compilerResult = StatementCompiler.CompileFiles(files, compilerSettings, diagnostics, Logger.Instance);
+                //compilerResult = StatementCompiler.CompileFiles(files, compilerSettings, diagnostics);
                 Logger.Debug($"  Compiled");
             }
             catch (LanguageExceptionAt languageException)
