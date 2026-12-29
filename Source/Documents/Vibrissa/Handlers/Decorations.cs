@@ -10,7 +10,7 @@ sealed partial class DocumentVibrissa
 
         List<AllocationItem> result = new();
 
-        foreach (CompiledStatement v in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.All))
+        foreach (ICompiledNode v in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.In(Uri)))
         {
             if (v is not IHaveAllocator haveAllocator) continue;
             if (haveAllocator.Allocator is null) continue;

@@ -80,10 +80,8 @@ sealed partial class DocumentVibrissa
         }
 
         HashSet<CompiledStatement> visitedStatements = new();
-        foreach (CompiledStatement v in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.All))
+        foreach (CompiledStatement v in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.In(Uri)).OfType<CompiledStatement>())
         {
-            if (v.Location.File != Uri) continue;
-
             if (v is CompiledFunctionCall compiledFunctionCall && v.Location.Position.Range.Contains(range.Start))
             {
                 CompiledFunction? f = LastCompilerResult.Functions.FirstOrDefault(v => Vibrissa.Utils.ReferenceEquals(v.Function, compiledFunctionCall.Function.Template) && StatementCompiler.TemplateArgumentsEquals(v.TemplateArguments, compiledFunctionCall.Function.TemplateArguments));

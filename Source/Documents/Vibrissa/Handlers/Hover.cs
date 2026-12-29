@@ -22,22 +22,6 @@ sealed partial class DocumentVibrissa
         }
     }
 
-    static string? GetTypeHover(GeneralType type) => type switch
-    {
-        AliasType v => GetAliasHover(v.Definition),
-        EnumType v => GetEnumHover(v.Definition),
-        UnresolvedTemplateType v => $"(template parameter) {v.Identifier}",
-        StructType v => GetStructHover(v.Struct),
-        _ => null,
-    };
-    static string? GetTypeHover(CompiledTypeExpression type) => type switch
-    {
-        CompiledAliasTypeExpression v => GetAliasHover(v.Definition),
-        CompiledEnumTypeExpression v => GetEnumHover(v.Definition),
-        CompiledUnresolvedTemplateTypeExpression v => $"(template parameter) {v.Identifier}",
-        CompiledStructTypeExpression v => GetStructHover(v.Struct),
-        _ => null,
-    };
     static string GetFunctionHoverImpl<TFunction>(TFunction function, ImmutableDictionary<string, CompiledTemplateArgument>? templateArguments)
        where TFunction : ICompiledFunctionDefinition, ICompiledDefinition<FunctionThingDefinition>
     {
@@ -84,7 +68,7 @@ sealed partial class DocumentVibrissa
         if (templateArguments is null)
         {
             StringBuilder defBuilder = new();
-            foreach (var f in LastCompilerResult.Functions)
+            foreach (CompiledFunction f in LastCompilerResult.Functions)
             {
                 if (!Vibrissa.Utils.ReferenceEquals(f.Function, function)) continue;
                 defBuilder.AppendLine(GetFunctionHoverImpl(f.Function, f.TemplateArguments));
@@ -96,7 +80,7 @@ sealed partial class DocumentVibrissa
         }
 
         StringBuilder extraBuilder = new();
-        foreach (var f in LastCompilerResult.Functions)
+        foreach (CompiledFunction f in LastCompilerResult.Functions)
         {
             if (!Vibrissa.Utils.ReferenceEquals(f.Function, function)) continue;
             if (templateArguments is not null && !StatementCompiler.TemplateArgumentsEquals(f.TemplateArguments, templateArguments)) continue;
@@ -108,7 +92,7 @@ sealed partial class DocumentVibrissa
             }
             if (f.Flags != FunctionFlags.None)
             {
-                foreach (var w in Enum.GetValues<FunctionFlags>())
+                foreach (FunctionFlags w in Enum.GetValues<FunctionFlags>())
                 {
                     if (w == FunctionFlags.None) continue;
                     if (!f.Flags.HasFlag(w)) continue;
@@ -136,74 +120,124 @@ sealed partial class DocumentVibrissa
 
         return new DefinitionHover(def, extra);
     }
-    static string GetStructHover(CompiledStruct @struct) => $"{string.Join(null, StatementExtensions.GetVisibleModifiers(@struct.Definition.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Struct} {@struct.Identifier}";
-    static string GetStructHover(StructDefinition @struct) => $"{string.Join(null, StatementExtensions.GetVisibleModifiers(@struct.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Struct} {@struct.Identifier}";
-    static string GetAliasHover(CompiledAlias alias) => $"{string.Join(null, StatementExtensions.GetVisibleModifiers(alias.Definition.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Alias} {alias.Identifier} = {alias.Value}";
-    static string GetEnumHover(CompiledEnum @enum) => $"{string.Join(null, StatementExtensions.GetVisibleModifiers(@enum.Definition.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Enum} {@enum.Identifier} : {@enum.Type}";
-    static string GetEnumHover(EnumDefinition @enum) => $"{string.Join(null, StatementExtensions.GetVisibleModifiers(@enum.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Enum} {@enum.Identifier}{(@enum.Type is null ? null : $" : {@enum.Type}")}";
-    static string GetEnumMemberHover(CompiledEnumMember enumMember) => $"{enumMember.Enum.Type} {enumMember.Identifier} = {enumMember.Value}";
-    static string GetEnumMemberHover(EnumMemberDefinition enumMember) => $"{enumMember.Identifier} = {enumMember.Value}";
-    static string GetVariableHover(CompiledVariableDefinition variable) => $"(variable) {variable.Type} {variable.Identifier}";
-    static string GetConstantHover(CompiledVariableConstant variable) => $"(constant) {variable.Type} {variable.Identifier}{(variable.Value.IsNull ? "" : $" = {variable.Value.ToStringValue()}")}";
-    static string GetParameterHover(CompiledParameter parameter) => $"(parameter) {string.Join(null, parameter.Definition.Modifiers.Select(v => $"{v} "))}{parameter.Type} {parameter.Identifier}{parameter.Definition.SpreadOperator}";
-    static string GetParameterHover(ParameterDefinition parameter) => $"(parameter) {string.Join(null, parameter.Modifiers.Select(v => $"{v} "))}{parameter.Type} {parameter.Identifier}{parameter.SpreadOperator}";
-    static string GetFieldHover(CompiledField field) => $"(field) {field.Type} {field.Context.Definition.Identifier}.{field.Identifier}";
-    static string GetFieldHover(FieldDefinition field) => $"(field) {field.Type} {field.Context.Identifier}.{field.Identifier}";
 
-    DefinitionHover? GetDefinitionHover(object? definition)
+    DefinitionHover? GetDefinitionHover(object? definition) => definition switch
     {
-        switch (definition)
-        {
-            case null: return null;
-            case CompiledOperatorDefinition v: return GetFunctionHover(v, null);
-            case CompiledFunctionDefinition v: return GetFunctionHover(v, null);
-            case CompiledGeneralFunctionDefinition v: return GetFunctionHover(v, null);
-            case CompiledVariableConstant v: return new DefinitionHover(GetConstantHover(v));
-            case CompiledVariableDefinition v: return new DefinitionHover(GetVariableHover(v));
-            case CompiledParameter v: return new DefinitionHover(GetParameterHover(v));
-            case CompiledField v: return new DefinitionHover(GetFieldHover(v));
-            case CompiledStruct v: return new DefinitionHover(GetStructHover(v));
-            case CompiledEnum v: return new DefinitionHover(GetEnumHover(v));
-            case CompiledEnumMember v: return new DefinitionHover(GetEnumMemberHover(v));
-            case StatementCompiler.FunctionQueryResult<CompiledFunctionDefinition> v: return GetFunctionHover(v.Function, v.TemplateArguments);
-            case StatementCompiler.FunctionQueryResult<CompiledOperatorDefinition> v: return GetFunctionHover(v.Function, v.TemplateArguments);
-            case StatementCompiler.FunctionQueryResult<CompiledGeneralFunctionDefinition> v: return GetFunctionHover(v.Function, v.TemplateArguments);
-            case ParameterDefinition v: return new DefinitionHover(GetParameterHover(v));
-            case FieldDefinition v: return new DefinitionHover(GetFieldHover(v));
-            case StructDefinition v: return new DefinitionHover(GetStructHover(v));
-            default:
-                Logger.Warn($"Invalid definition {definition.GetType().Name}");
-                return null;
-        }
-    }
+        null => null,
+        INode v => GetDefinitionHover(v),
+        CompiledOperatorDefinition v => GetFunctionHover(v, null),
+        CompiledFunctionDefinition v => GetFunctionHover(v, null),
+        CompiledGeneralFunctionDefinition v => GetFunctionHover(v, null),
+        CompiledVariableDefinition v => new DefinitionHover($"({(v.IsGlobal && !v.IsOnlyUsedLocally ? "global" : "local")}) {string.Join(null, StatementExtensions.GetVisibleModifiers(v.Definition.Modifiers).Select(v => $"{v} "))}{v.Type} {v.Identifier}"),
+        CompiledVariableConstant v => new DefinitionHover($"{string.Join(null, StatementExtensions.GetVisibleModifiers(v.Definition.Modifiers).Select(v => $"{v} "))}{v.Type} {v.Identifier}{(v.Value.IsNull ? "" : $" = {v.Value.ToStringValue()}")}"),
+        CompiledParameter v => GetDefinitionHover(v.Definition),
+        CompiledField v => GetDefinitionHover(v.Definition),
+        CompiledStruct v => GetDefinitionHover(v.Definition),
+        CompiledEnum v => GetDefinitionHover(v.Definition),
+        CompiledEnumMember v => new DefinitionHover($"{v.Enum.Identifier} {v.Enum.Identifier}.{v.Identifier} = {v.Value}"),
+        CompiledAlias v => GetDefinitionHover(v.Definition),
+        StatementCompiler.FunctionQueryResult<CompiledFunctionDefinition> v => GetFunctionHover(v.Function, v.TemplateArguments),
+        StatementCompiler.FunctionQueryResult<CompiledOperatorDefinition> v => GetFunctionHover(v.Function, v.TemplateArguments),
+        StatementCompiler.FunctionQueryResult<CompiledGeneralFunctionDefinition> v => GetFunctionHover(v.Function, v.TemplateArguments),
+        _ => null,
+    };
+
+    static DefinitionHover? GetDefinitionHover(INode? definition) => definition switch
+    {
+        null => null,
+        VariableDefinition v => new DefinitionHover($"{string.Join(null, StatementExtensions.GetVisibleModifiers(v.Modifiers).Select(v => $"{v} "))}{v.Type} {v.Identifier}"),
+        ParameterDefinition v => new DefinitionHover($"(parameter) {string.Join(null, StatementExtensions.GetVisibleModifiers(v.Modifiers).Select(v => $"{v} "))}{v.Type} {v.Identifier}{v.SpreadOperator}"),
+        FieldDefinition v => new DefinitionHover($"(field) {string.Join(null, StatementExtensions.GetVisibleModifiers(v.Modifiers).Select(v => $"{v} "))}{v.Type} {v.Context.Identifier}.{v.Identifier}"),
+        StructDefinition v => new DefinitionHover($"{string.Join(null, StatementExtensions.GetVisibleModifiers(v.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Struct} {v.Identifier}"),
+        EnumDefinition v => new DefinitionHover($"{string.Join(null, StatementExtensions.GetVisibleModifiers(v.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Enum} {v.Identifier}{(v.Type is null ? null : $" : {v.Type}")}"),
+        AliasDefinition v => new DefinitionHover($"{string.Join(null, StatementExtensions.GetVisibleModifiers(v.Modifiers).Select(v => $"{v} "))}{DeclarationKeywords.Alias} {v.Identifier} = {v.Value}"),
+        TemplateParameterDefinition v => new DefinitionHover($"(template parameter) {v.Identifier.Content}"),
+        _ => null,
+    };
 
     public override async Task<Hover?> Hover(HoverParams e, CancellationToken cancellationToken)
     {
         SinglePosition position = e.Position.ToCool();
 
-        Token? token = Tokens.GetTokenAt(position);
-
-        if (token == null)
-        {
-            Logger.Debug($"No token at {position.ToReadable()} ({Tokens.Length})");
-            return null;
-        }
-
-        Range<SinglePosition> range = token.Position.Range;
+        Range<SinglePosition>? range = default;
+        DefinitionHover? definitionHover = null;
+        string? docsHover = null;
 
         {
-            foreach (IHaveAttributes function1 in
-                LastAST.Functions.Append(LastAST.Operators)
-                .Append(LastAST.Structs.SelectMany(v => v.Functions.CastArray<IHaveAttributes>().Append(v.GeneralFunctions).Append(v.Operators)))
-                .Append(LastAST.Structs)
-                .Append(LastAST.AliasDefinitions)
-                .Append(LastAST.EnumDefinitions))
+            foreach (ICompiledNode node in StatementWalker.EnumerateNodes(LastCompilerResult, StatementWalkerFilter.In(Uri)))
             {
-                foreach (AttributeDecorator attribute in function1.Attributes)
+                Position checkPosition = StatementExtensions.GetInteractivePosition(node);
+                if (!checkPosition.Range.Contains(position)) continue;
+
+                switch (node)
                 {
-                    if (attribute.Identifier.Position.Range.Contains(position))
-                    {
-                        string? attributeHover = attribute.Identifier.Content switch
+                    case CompiledFunctionDefinition functionDefinition:
+                        definitionHover = GetDefinitionHover(functionDefinition);
+                        docsHover = GetCommentDocumentation(functionDefinition.Definition);
+                        goto scanFinish;
+                    case CompiledGeneralFunctionDefinition generalFunctionDefinition:
+                        definitionHover = GetDefinitionHover(generalFunctionDefinition);
+                        docsHover = GetCommentDocumentation(generalFunctionDefinition.Definition);
+                        goto scanFinish;
+                    case CompiledOperatorDefinition operatorDefinition:
+                        definitionHover = GetDefinitionHover(operatorDefinition);
+                        docsHover = GetCommentDocumentation(operatorDefinition.Definition);
+                        goto scanFinish;
+                    case CompiledParameter parameterDefinition:
+                        definitionHover = GetDefinitionHover(parameterDefinition);
+                        docsHover = GetCommentDocumentation(parameterDefinition.Definition);
+                        goto scanFinish;
+                    case CompiledStruct structDefinition:
+                        definitionHover = GetDefinitionHover(structDefinition);
+                        docsHover = GetCommentDocumentation(structDefinition.Definition);
+                        goto scanFinish;
+                    case CompiledField fieldDefinition:
+                        definitionHover = GetDefinitionHover(fieldDefinition);
+                        docsHover = GetCommentDocumentation(fieldDefinition.Definition);
+                        goto scanFinish;
+                    case CompiledEnum enumDefinition:
+                        definitionHover = GetDefinitionHover(enumDefinition);
+                        docsHover = GetCommentDocumentation(enumDefinition.Definition);
+                        goto scanFinish;
+                    case CompiledEnumMember enumMemberDefinition:
+                        definitionHover = GetDefinitionHover(enumMemberDefinition);
+                        docsHover = GetCommentDocumentation(enumMemberDefinition.Definition);
+                        goto scanFinish;
+                    case ParameterDefinition parameterDefinition:
+                        definitionHover = GetDefinitionHover(parameterDefinition);
+                        docsHover = GetCommentDocumentation(parameterDefinition);
+                        goto scanFinish;
+                    case CompiledVariableDefinition variableDefinition:
+                        definitionHover = GetDefinitionHover(variableDefinition);
+                        docsHover = GetCommentDocumentation(variableDefinition);
+                        goto scanFinish;
+                    case CompiledVariableConstant variableDefinition:
+                        definitionHover = GetDefinitionHover(variableDefinition);
+                        docsHover = GetCommentDocumentation(variableDefinition);
+                        goto scanFinish;
+                    case CompiledStackString stackString:
+                        definitionHover = new DefinitionHover($"{(stackString.IsNullTerminated ? "(null terminated) " : null)}({stackString.Type})\"{stackString.Value.Escape()}\"");
+                        goto scanFinish;
+                    case CompiledString stringInstance:
+                        definitionHover = new DefinitionHover($"({stringInstance.Type})\"{stringInstance.Value.Escape()}\"");
+                        goto scanFinish;
+                    default:
+                        Logger.Debug($"Unknown node {node.GetType()}");
+                        break;
+                }
+            }
+
+            foreach (INode node in StatementWalker.EnumerateNodes(LastAST, StatementWalkerFilter.At(position)))
+            {
+                Position checkPosition = StatementExtensions.GetInteractivePosition(node);
+                if (!checkPosition.Range.Contains(position)) continue;
+
+                switch (node)
+                {
+                    case AttributeDecorator attributeDecorator:
+                        range = checkPosition.Range;
+                        definitionHover = null;
+                        docsHover = attributeDecorator.Identifier.Content switch
                         {
                             AttributeConstants.MSILIncompatibleIdentifier => "Marks the function not compatible with MSIL, therefore it won't be optimized using the IL generator",
                             AttributeConstants.BuiltinIdentifier => "Marks the function as built-in, so it will be used by the compiler to generate code for syntax sugars",
@@ -213,275 +247,189 @@ sealed partial class DocumentVibrissa
                             AttributeConstants.InternalIdentifier => "Marks this constant for use by the compiler for some internal stuff",
                             _ => null,
                         };
-
-                        if (attributeHover is not null)
+                        goto scanFinish;
+                    case ParameterDefinition parameterDefinition:
+                        range = checkPosition.Range;
+                        definitionHover = GetDefinitionHover(parameterDefinition);
+                        docsHover = GetCommentDocumentation(parameterDefinition);
+                        goto scanFinish;
+                    case StructDefinition structDefinition:
+                        range = checkPosition.Range;
+                        definitionHover = GetDefinitionHover(structDefinition);
+                        docsHover = GetCommentDocumentation(structDefinition);
+                        goto scanFinish;
+                    case FieldDefinition fieldDefinition:
+                        range = checkPosition.Range;
+                        definitionHover = GetDefinitionHover(fieldDefinition);
+                        docsHover = GetCommentDocumentation(fieldDefinition);
+                        goto scanFinish;
+                    case EnumDefinition enumDefinition:
+                        range = checkPosition.Range;
+                        definitionHover = GetDefinitionHover(enumDefinition);
+                        docsHover = GetCommentDocumentation(enumDefinition);
+                        goto scanFinish;
+                    case EnumMemberDefinition enumMemberDefinition:
+                        range = checkPosition.Range;
+                        definitionHover = GetDefinitionHover(enumMemberDefinition);
+                        docsHover = GetCommentDocumentation(enumMemberDefinition);
+                        goto scanFinish;
+                    case UsingDirective usingDirective:
+                        range = checkPosition.Range;
+                        if (usingDirective.CompiledUri != null)
                         {
-                            return new Hover()
+                            definitionHover = new DefinitionHover($"{usingDirective.Keyword} \"{usingDirective.CompiledUri}\"");
+                        }
+                        goto scanFinish;
+                    case TypeInstanceSimple typeInstanceSimple:
+                        range = checkPosition.Range;
+
+                        IDefinition? typeDefinition = null;
+
+                        if (typeInstanceSimple.CompiledType is not null)
+                        {
+                            typeDefinition = typeInstanceSimple.CompiledType switch
                             {
-                                Contents = new MarkedStringsOrMarkupContent(new MarkupContent()
-                                {
-                                    Kind = MarkupKind.Markdown,
-                                    Value = attributeHover,
-                                }),
-                                Range = attribute.Identifier.Position.Range.ToOmniSharp(),
+                                AliasType v => v.Definition.Definition,
+                                EnumType v => v.Definition.Definition,
+                                UnresolvedTemplateType v => v.Definition,
+                                StructType v => v.Struct.Definition,
+                                _ => null,
                             };
                         }
-                    }
-                }
-            }
-        }
 
-        string? typeHover = null;
-        DefinitionHover? definitionHover = null;
-        string? docsHover = null;
-
-        if (LastCompilerResult.GetFunctionAt(Uri, position, out CompiledFunctionDefinition? function))
-        {
-            Logger.Debug($"Function definiton on cursor: {function}");
-            definitionHover = GetFunctionHover(function, null);
-            docsHover = GetCommentDocumentation(function.Definition);
-        }
-        else if (LastCompilerResult.GetGeneralFunctionAt(Uri, position, out CompiledGeneralFunctionDefinition? generalFunction))
-        {
-            Logger.Debug($"General function definiton on cursor: {generalFunction}");
-            definitionHover = GetFunctionHover(generalFunction, null);
-            docsHover = GetCommentDocumentation(generalFunction.Definition);
-        }
-        else if (LastCompilerResult.GetOperatorAt(Uri, position, out CompiledOperatorDefinition? @operator))
-        {
-            Logger.Debug($"Operator definiton on cursor: {@operator}");
-            definitionHover = GetFunctionHover(@operator, null);
-            docsHover = GetCommentDocumentation(@operator.Definition);
-        }
-        else if (LastCompilerResult.GetStructAt(Uri, position, out CompiledStruct? @struct))
-        {
-            Logger.Debug($"Struct definiton on cursor: {@struct}");
-            definitionHover = new DefinitionHover(GetStructHover(@struct));
-            docsHover = GetCommentDocumentation(@struct.Definition);
-        }
-        else if (LastCompilerResult.GetEnumAt(Uri, position, out var @enum))
-        {
-            Logger.Debug($"Enum definiton on cursor: {@enum}");
-            definitionHover = new DefinitionHover(GetEnumHover(@enum));
-            docsHover = GetCommentDocumentation(@enum.Definition);
-        }
-        else if (LastCompilerResult.GetEnumMemberAt(Uri, position, out var enumMember))
-        {
-            Logger.Debug($"Enum member definiton on cursor: {enumMember}");
-            definitionHover = new DefinitionHover(GetEnumMemberHover(enumMember));
-            docsHover = GetCommentDocumentation(enumMember.Definition);
-        }
-        else if (LastCompilerResult.GetFieldAt(Uri, position, out CompiledField? field))
-        {
-            Logger.Debug($"Field definiton on cursor: {field}");
-            definitionHover = new DefinitionHover(GetFieldHover(field));
-            docsHover = GetCommentDocumentation(field.Definition);
-        }
-        else if (LastCompilerResult.GetParameterDefinitionAt(Uri, position, out ParameterDefinition? parameter, out _) &&
-                 parameter.Identifier.Position.Range.Contains(position))
-        {
-            Logger.Debug($"Parameter definiton on cursor: {parameter}");
-            definitionHover = new DefinitionHover(GetParameterHover(parameter));
-            docsHover = GetCommentDocumentation(parameter);
-        }
-
-        else if (LastAST.GetStructAt(position, out StructDefinition? @struct2))
-        {
-            Logger.Debug($"Struct definiton on cursor: {@struct}");
-            definitionHover = new DefinitionHover(GetStructHover(@struct2));
-            docsHover = GetCommentDocumentation(@struct2);
-        }
-        else if (LastAST.GetEnumAt(position, out var @enum2))
-        {
-            Logger.Debug($"Enum definiton on cursor: {@enum}");
-            definitionHover = new DefinitionHover(GetEnumHover(@enum2));
-            docsHover = GetCommentDocumentation(@enum2);
-        }
-        else if (LastAST.GetEnumMemberAt(position, out var enumMember1))
-        {
-            Logger.Debug($"Enum member definiton on cursor: {enumMember}");
-            definitionHover = new DefinitionHover(GetEnumMemberHover(enumMember1));
-            docsHover = GetCommentDocumentation(@enumMember1);
-        }
-        else if (LastAST.GetFieldAt(position, out FieldDefinition? field2))
-        {
-            Logger.Debug($"Field definiton on cursor: {field}");
-            definitionHover = new DefinitionHover(GetFieldHover(field2));
-            docsHover = GetCommentDocumentation(field2);
-        }
-        else if (LastAST.GetNodeAt(position, out INode? node) && node is ISmallNode smallNode)
-        {
-            Position checkPosition = StatementExtensions.GetInteractivePosition(smallNode);
-
-            if (!checkPosition.Range.Contains(position))
-            {
-                Logger.Debug($"Node not on cursor: {smallNode.GetType().Name} {smallNode} ({checkPosition.Range.Start.ToReadable()}-{checkPosition.Range.End.ToReadable()} {position})");
-            }
-            else
-            {
-                Logger.Trace($"Node on cursor: {smallNode.GetType().Name} {smallNode}");
-                range = checkPosition.Range;
-
-                if (smallNode is IntLiteralExpression intLiteralExpression)
-                {
-                    StringBuilder numbers = new();
-                    string base2 = Convert.ToString(intLiteralExpression.Value, 2);
-                    string base10 = Convert.ToString(intLiteralExpression.Value, 10);
-                    string base16 = Convert.ToString(intLiteralExpression.Value, 16);
-                    string? _char = intLiteralExpression.Value is >= char.MinValue and <= char.MaxValue ? ((char)intLiteralExpression.Value).Escape() : null;
-
-                    if (base2.Length > 4)
-                    {
-                        if (base2.Length % 8 > 0)
+                        if (typeInstanceSimple.CompiledTypeExpression is not null)
                         {
-                            base2 = new string('0', 8 - (base2.Length % 8)) + base2;
+                            typeDefinition = typeInstanceSimple.CompiledTypeExpression switch
+                            {
+                                CompiledAliasTypeExpression v => v.Definition.Definition,
+                                CompiledEnumTypeExpression v => v.Definition.Definition,
+                                CompiledUnresolvedTemplateTypeExpression v => v.Definition,
+                                CompiledStructTypeExpression v => v.Struct.Definition,
+                                _ => null,
+                            };
                         }
 
-                        base2 = "_" + string.Join('_', base2.Chunk(8).Select(v => new string(v)));
-                    }
-
-                    string? type =
-                        intLiteralExpression.CompiledType is not null
-                        ? $"({intLiteralExpression.CompiledType})"
-                        : null;
-
-                    numbers.Append($"{type}0b{base2}\n");
-                    numbers.Append($"{type}{base10}\n");
-                    numbers.Append($"{type}0x{base16}\n");
-                    if (_char is not null) numbers.Append($"{type}'{_char}'");
-                    definitionHover = new DefinitionHover(numbers.ToString());
-                }
-                else if (smallNode is FloatLiteralExpression floatLiteralExpression)
-                {
-                    string? type =
-                        floatLiteralExpression.CompiledType is not null
-                        ? $"({floatLiteralExpression.CompiledType})"
-                        : null;
-
-                    definitionHover = new DefinitionHover($"{type}{Convert.ToString(floatLiteralExpression.Value)}");
-                }
-                else if (smallNode is CharLiteralExpression charLiteralExpression)
-                {
-                    StringBuilder numbers = new();
-                    string base2 = Convert.ToString(charLiteralExpression.Value, 2);
-                    string base10 = Convert.ToString(charLiteralExpression.Value, 10);
-                    string base16 = Convert.ToString(charLiteralExpression.Value, 16);
-                    string _char = charLiteralExpression.Value.Escape();
-
-                    if (base2.Length > 4)
-                    {
-                        if (base2.Length % 8 > 0)
+                        if (typeDefinition is not null)
                         {
-                            base2 = new string('0', 8 - (base2.Length % 8)) + base2;
+                            definitionHover = GetDefinitionHover(typeDefinition);
+                            docsHover = GetCommentDocumentation(typeDefinition);
+                        }
+                        goto scanFinish;
+                    case ISmallNode smallNode:
+                        range = checkPosition.Range;
+
+                        switch (smallNode)
+                        {
+                            case IntLiteralExpression intLiteralExpression:
+                                {
+                                    StringBuilder numbers = new();
+                                    string base2 = Convert.ToString(intLiteralExpression.Value, 2);
+                                    string base10 = Convert.ToString(intLiteralExpression.Value, 10);
+                                    string base16 = Convert.ToString(intLiteralExpression.Value, 16);
+                                    string? _char = intLiteralExpression.Value is >= char.MinValue and <= char.MaxValue ? ((char)intLiteralExpression.Value).Escape() : null;
+
+                                    if (base2.Length > 4)
+                                    {
+                                        if (base2.Length % 8 > 0)
+                                        {
+                                            base2 = new string('0', 8 - (base2.Length % 8)) + base2;
+                                        }
+
+                                        base2 = "_" + string.Join('_', base2.Chunk(8).Select(v => new string(v)));
+                                    }
+
+                                    string? type =
+                                        intLiteralExpression.CompiledType is not null
+                                        ? $"({intLiteralExpression.CompiledType})"
+                                        : null;
+
+                                    numbers.Append($"{type}0b{base2}\n");
+                                    numbers.Append($"{type}{base10}\n");
+                                    numbers.Append($"{type}0x{base16}\n");
+                                    if (_char is not null) numbers.Append($"{type}'{_char}'");
+                                    definitionHover = new DefinitionHover(numbers.ToString());
+                                    goto scanFinish;
+                                }
+                            case FloatLiteralExpression floatLiteralExpression:
+                                {
+                                    string? type =
+                                        floatLiteralExpression.CompiledType is not null
+                                        ? $"({floatLiteralExpression.CompiledType})"
+                                        : null;
+
+                                    definitionHover = new DefinitionHover($"{type}{Convert.ToString(floatLiteralExpression.Value)}");
+                                    goto scanFinish;
+                                }
+                            case CharLiteralExpression charLiteralExpression:
+                                {
+                                    StringBuilder numbers = new();
+                                    string base2 = Convert.ToString(charLiteralExpression.Value, 2);
+                                    string base10 = Convert.ToString(charLiteralExpression.Value, 10);
+                                    string base16 = Convert.ToString(charLiteralExpression.Value, 16);
+                                    string _char = charLiteralExpression.Value.Escape();
+
+                                    if (base2.Length > 4)
+                                    {
+                                        if (base2.Length % 8 > 0)
+                                        {
+                                            base2 = new string('0', 8 - (base2.Length % 8)) + base2;
+                                        }
+
+                                        base2 = "_" + string.Join('_', base2.Chunk(8).Select(v => new string(v)));
+                                    }
+
+                                    string? type =
+                                        charLiteralExpression.CompiledType is not null
+                                        ? $"({charLiteralExpression.CompiledType})"
+                                        : null;
+
+                                    numbers.Append($"{type}0b{base2}\n");
+                                    numbers.Append($"{type}{base10}\n");
+                                    numbers.Append($"{type}0x{base16}\n");
+                                    numbers.Append($"{type}'{_char}'");
+                                    definitionHover = new DefinitionHover(numbers.ToString());
+                                    goto scanFinish;
+                                }
+                            case BinaryOperatorCallExpression binaryOperatorCallExpression:
+                                {
+                                    if (binaryOperatorCallExpression.Reference is null
+                                        && binaryOperatorCallExpression.CompiledType is not null
+                                        && binaryOperatorCallExpression.Left.CompiledType is not null
+                                        && binaryOperatorCallExpression.Right.CompiledType is not null)
+                                    {
+                                        definitionHover = new DefinitionHover($"{binaryOperatorCallExpression.CompiledType} {binaryOperatorCallExpression.Operator}({binaryOperatorCallExpression.Left.CompiledType} left, {binaryOperatorCallExpression.Right.CompiledType} right)");
+                                    }
+                                    break;
+                                }
+                            case UnaryOperatorCallExpression unaryOperatorCallExpression:
+                                {
+                                    if (unaryOperatorCallExpression.Reference is null
+                                        && unaryOperatorCallExpression.CompiledType is not null
+                                        && unaryOperatorCallExpression.Expression.CompiledType is not null)
+                                    {
+                                        definitionHover = new DefinitionHover($"{unaryOperatorCallExpression.CompiledType} {unaryOperatorCallExpression.Operator}({unaryOperatorCallExpression.Expression.CompiledType} value)");
+                                    }
+                                    break;
+                                }
                         }
 
-                        base2 = "_" + string.Join('_', base2.Chunk(8).Select(v => new string(v)));
-                    }
-
-                    string? type =
-                        charLiteralExpression.CompiledType is not null
-                        ? $"({charLiteralExpression.CompiledType})"
-                        : null;
-
-                    numbers.Append($"{type}0b{base2}\n");
-                    numbers.Append($"{type}{base10}\n");
-                    numbers.Append($"{type}0x{base16}\n");
-                    numbers.Append($"{type}'{_char}'");
-                    definitionHover = new DefinitionHover(numbers.ToString());
-                }
-                else if (smallNode is BinaryOperatorCallExpression binaryOperatorCallExpression
-                    && binaryOperatorCallExpression.Reference is null
-                    && binaryOperatorCallExpression.CompiledType is not null
-                    && binaryOperatorCallExpression.Left.CompiledType is not null
-                    && binaryOperatorCallExpression.Right.CompiledType is not null)
-                {
-                    definitionHover = new DefinitionHover($"{binaryOperatorCallExpression.CompiledType} {binaryOperatorCallExpression.Operator}({binaryOperatorCallExpression.Left.CompiledType} left, {binaryOperatorCallExpression.Right.CompiledType} right)");
-                }
-                else if (smallNode is UnaryOperatorCallExpression unaryOperatorCallExpression
-                    && unaryOperatorCallExpression.Reference is null
-                    && unaryOperatorCallExpression.CompiledType is not null
-                    && unaryOperatorCallExpression.Expression.CompiledType is not null)
-                {
-                    definitionHover = new DefinitionHover($"{unaryOperatorCallExpression.CompiledType} {unaryOperatorCallExpression.Operator}({unaryOperatorCallExpression.Expression.CompiledType} value)");
-                }
-                else if (smallNode is Expression statementWithValue && statementWithValue.CompiledType is not null)
-                {
-                    typeHover = GetTypeHover(statementWithValue.CompiledType);
-                }
-
-                if (smallNode is IReferenceableTo referenceableTo)
-                {
-                    //Logger.Trace($"{referenceableTo.Reference?.GetType().Name ?? "null"} {referenceableTo.Reference}");
-                    definitionHover ??= GetDefinitionHover(referenceableTo.Reference);
-
-                    if (referenceableTo.Reference is StatementCompiler.FunctionQueryResult<CompiledFunctionDefinition> cfd)
-                    {
-
-                    }
-
-                    if (referenceableTo.Reference is ILocated locatedReference)
-                    {
-                        docsHover ??= GetCommentDocumentation(locatedReference);
-                    }
-                }
-                else
-                {
-                    //Logger.Trace($"{item.GetType().Name} {item}");
+                        if (smallNode is IReferenceableTo referenceableTo)
+                        {
+                            definitionHover ??= GetDefinitionHover(referenceableTo.Reference);
+                            if (referenceableTo.Reference is ILocated locatedReference)
+                            {
+                                docsHover ??= GetCommentDocumentation(locatedReference);
+                            }
+                        }
+                        break;
+                    default:
+                        Logger.Debug($"Unknown node {node.GetType()}");
+                        break;
                 }
             }
         }
-        else
-        {
-            foreach (UsingDirective @using in LastAST.Usings)
-            {
-                if (new Position(@using.Path.DefaultIfEmpty(@using.Keyword)).Range.Contains(position))
-                {
-                    Logger.Trace($"Using definition on cursor: {@using}");
-                    if (@using.CompiledUri != null)
-                    { definitionHover = new DefinitionHover($"{@using.Keyword} \"{@using.CompiledUri}\""); }
-                    break;
-                }
-            }
-        }
 
-        if (definitionHover is null
-            && GetTypeInstanceAt(position, true, out TypeInstance? typeInstance))
-        {
-            Logger.Trace($"Type instance on cursor: {typeInstance}");
-            if (typeInstance is TypeInstanceSimple typeInstanceSimple)
-            {
-                if (typeInstanceSimple.CompiledType is not null)
-                {
-                    range = typeInstanceSimple.Position.Range;
-                    string? def = GetTypeHover(typeInstanceSimple.CompiledType);
-                    definitionHover = def is null ? null : new DefinitionHover(def);
-                }
-
-                if (typeInstanceSimple.CompiledTypeExpression is not null)
-                {
-                    range = typeInstanceSimple.Position.Range;
-                    string? def = GetTypeHover(typeInstanceSimple.CompiledTypeExpression);
-                    definitionHover = def is null ? null : new DefinitionHover(def);
-                }
-
-                if (typeInstanceSimple.TemplateArguments is not null)
-                {
-                    for (int i = 0; i < typeInstanceSimple.TemplateArguments.Arguments.Length; i++)
-                    {
-                        TemplateArgumentExpression item = typeInstanceSimple.TemplateArguments.Arguments[i];
-                        if (!item.Position.Range.Contains(position)) continue;
-                        if (item.Reference is null)
-                        {
-                            definitionHover = new DefinitionHover($"(template parameter) ?");
-                        }
-                        else
-                        {
-                            definitionHover = new DefinitionHover($"(template parameter) {item.Reference}");
-                        }
-                    }
-                }
-            }
-        }
+    scanFinish:
 
         StringBuilder contents = new();
 
@@ -497,13 +445,6 @@ sealed partial class DocumentVibrissa
                 if (contents.Length > 0) contents.AppendLine("---");
                 contents.AppendLine(definitionHover.Extra);
             }
-        }
-        else if (typeHover is not null)
-        {
-            if (contents.Length > 0) contents.AppendLine("---");
-            contents.AppendLine($"```{LanguageConstants.LanguageId}");
-            contents.AppendLine(typeHover);
-            contents.AppendLine("```");
         }
 
         if (docsHover is not null)
@@ -525,7 +466,7 @@ sealed partial class DocumentVibrissa
                 Kind = MarkupKind.Markdown,
                 Value = contents.ToString(),
             }),
-            Range = range.ToOmniSharp(),
+            Range = range?.ToOmniSharp(),
         };
     }
 }

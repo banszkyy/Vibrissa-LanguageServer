@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Vibrissa;
 using Vibrissa.Compiler;
 using Vibrissa.Parsing;
 using Vibrissa.Parsing.AST;
@@ -101,10 +100,40 @@ static class StatementExtensions
 
     public static IEnumerable<Token> GetVisibleModifiers(IEnumerable<Token> modifiers)
     {
-        return modifiers.Where(v => v.Content != "export");
+        return modifiers.Where(v => v.Content != ProtectionKeywords.Export);
     }
 
-    public static Position GetInteractivePosition(ISmallNode statement) => statement switch
+    public static Position GetInteractivePosition(ICompiledNode node) => node switch
+    {
+        CompiledFunctionDefinition v => GetInteractivePosition(v.Definition),
+        CompiledOperatorDefinition v => GetInteractivePosition(v.Definition),
+        CompiledGeneralFunctionDefinition v => GetInteractivePosition(v.Definition),
+        CompiledParameter v => GetInteractivePosition(v.Definition),
+        CompiledVariableDefinition v => GetInteractivePosition(v.Definition),
+        CompiledVariableConstant v => GetInteractivePosition(v.Definition),
+        CompiledStruct v => GetInteractivePosition(v.Definition),
+        CompiledField v => GetInteractivePosition(v.Definition),
+        CompiledEnum v => GetInteractivePosition(v.Definition),
+        CompiledEnumMember v => GetInteractivePosition(v.Definition),
+        _ => node.Location.Position,
+    };
+
+    public static Position GetInteractivePosition(INode node) => node switch
+    {
+        AttributeDecorator v => v.Identifier.Position,
+        FunctionDefinition v => v.Identifier.Position,
+        GeneralFunctionDefinition v => v.Identifier.Position,
+        ParameterDefinition v => v.Identifier.Position,
+        StructDefinition v => v.Identifier.Position,
+        FieldDefinition v => v.Identifier.Position,
+        EnumDefinition v => v.Identifier.Position,
+        EnumMemberDefinition v => v.Identifier.Position,
+        UsingDirective v => new Position(v.Path.DefaultIfEmpty(v.Keyword)),
+        ISmallNode v => GetInteractivePosition(v),
+        _ => node.Position,
+    };
+
+    public static Position GetInteractivePosition(ISmallNode node) => node switch
     {
         AnyCallExpression v => v.Expression switch
         {
@@ -120,7 +149,7 @@ static class StatementExtensions
         ManagedTypeCastExpression v => v.Type.Position,
         TypeInstanceSimple v => v.Identifier.Position,
         InitializationExpressionItem v => v.MemberIdentifier.Position,
-        _ => statement.Position,
+        _ => node.Position,
     };
 
     public static bool GetStatementAt(this ParserResult parserResult, SinglePosition position, [NotNullWhen(true)] out Statement? statement)

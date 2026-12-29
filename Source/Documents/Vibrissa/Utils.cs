@@ -302,7 +302,7 @@ sealed partial class DocumentVibrissa
         {
             if (LastAST.GetStatementAt(position, out Statement? statement))
             {
-                foreach (ISmallNode item in StatementWalker.EnumerateNodes(statement, StatementWalkerFilter.At(position)))
+                foreach (INode item in StatementWalker.EnumerateNodes(statement, StatementWalkerFilter.At(position)))
                 {
                     Logger.Debug($"Statement on cursor: {item.GetType().Name} {item}");
                     if (item is not TypeInstance type) continue;
